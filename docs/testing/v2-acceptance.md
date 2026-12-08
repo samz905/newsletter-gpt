@@ -64,6 +64,15 @@ missing and wrong credentials, budget exhausted, narrow viewport.
 | 34 | Brief filter drops stories related to headline clusters | unit + real-ui (demo) | `test_related_to_top`; demo briefs no longer repeat headline angles | verified on demo only |
 | 35 | Asking without an OpenAI key explains the fix | unit | `test_ask_without_key_explains` | verified (logic only) |
 
+### Round 3: reviewed labels
+
+| # | Claim | Method | Artifact | Status |
+|---|---|---|---|---|
+| 36 | Label page shows a varied set, disagreements first | real-ui + unit | 50 cards: 10 Technology, 4 Business, 9 each of notification, personal, promotion, transactional; `test_label_page_mixes_kinds` | verified |
+| 37 | Human labels saved through the UI are counted | real-ui + db | owner confirmed 83 (50 newsletters, 33 others); db `source = human` = 83; EVALS.md provenance line | verified |
+| 38 | Every remaining label reviewed blind | db | 317 labelled without seeing the silver label; 39 disagreements settled one by one (1 overridden); db `adjudicated:claude` = 317, `model:*` = 0; human labels untouched | verified |
+| 39 | Detection re-scored at no cost | real code path + db | ledger $8.2592 before and after; production F1 90.5% → 89.9%; `nlgpt check` passes | verified |
+
 ## Bugs found by testing, fixed and re-run
 
 - Worker threads shared one SQLite connection during silver labelling (crash). Rows read before fan-out.
@@ -89,7 +98,7 @@ missing and wrong credentials, budget exhausted, narrow viewport.
 - **Missing-key message in a real browser**: unit-tested only; testing it means starting the server without the key.
 
 - **Scheduled runs.** `nlgpt run` was executed by hand; no cron entry was installed, so unattended scheduling is unproven.
-- **Human-verified labels.** No human has confirmed a label, so detection scores measure agreement with a stronger model plus seven corrections made during review, not accuracy against human truth.
+- **Two-person agreement on labels.** 83 labels are the owner's and 317 are Claude's; no label was checked by both, so inter-annotator agreement is unmeasured.
 - **Non-Gmail IMAP servers** and inboxes without `List-Unsubscribe` headers: out of scope.
 - **Touch interaction** on a physical phone: only the 375px layout was checked, with a mouse.
 - **Public deployment**: out of scope until a human-confirmed, scrubbed data set exists.

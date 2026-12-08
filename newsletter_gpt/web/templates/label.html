@@ -6,7 +6,7 @@
 <p class="lede">No emails are labelled yet. Sample a set and have a model label it, then confirm or correct the labels here.</p>
 <pre>nlgpt label</pre>
 {% else %}
-<p class="lede">{{ human }} of {{ total }} labels are confirmed by you. The rest were assigned by a model, and the evals say so.
+<p class="lede">{{ human }} of {{ total }} labels are confirmed by you. The rest were labelled by a model or by Claude, and the evals say which.
 Save a label to confirm or correct it.</p>
 {% if not rows %}
 <p class="notice">Every label is confirmed. Run <code>nlgpt eval</code> to refresh the results.</p>

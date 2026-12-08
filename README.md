@@ -52,7 +52,7 @@ Full tables and caveats are in [EVALS.md](EVALS.md).
 
 | Question | Result |
 |---|---|
-| Does it find the newsletters? | F1 90.5% (precision 88.6%, recall 92.5%) on 400 labelled emails; the keyword filter alone scores 36.5% |
+| Does it find the newsletters? | F1 89.9% (precision 88.6%, recall 91.2%) on 400 reviewed labels; the keyword filter alone scores 37.0% |
 | Are extracted quotes real? | 96% of quotes appear verbatim in the source email; the rest are dropped from the digest |
 | Are extracted claims faithful? | 48 of 50 fully supported by the source, 0 unsupported |
 | Is the digest faithful? | 33 of 38 headlines and sentences fully supported by their cited stories, 0 unsupported |
@@ -66,10 +66,19 @@ the digest only uses stories whose quote checks out.
 
 ### Read these numbers with care
 
-- **Labels are not human-verified.** They come from a stronger model, with seven corrected by review of
-  the disagreements. Reviewing only disagreements can only move labels toward the models under test.
-  The `/label` page exists so a person can confirm them; the report states how many are confirmed.
-- **67 positive examples** is a small sample. Differences of a few points between models are noise.
+- **Labels: 83 confirmed by a person, 317 by Claude.** The labels started as `gpt-5.4` silver labels.
+  83 were confirmed by hand on the `/label` page; Claude labelled the other 317 blind, from the email text alone,
+  and settled the 39 disagreements with the silver labels one by one. Every label has now been reviewed
+  by someone other than the models under test, which removes the bias of only reviewing disagreements.
+  The labelling convention is the owner's: AI newsletters are Technology, startup and creator ones are
+  Business, and replies from people relayed by a marketplace are personal.
+- **The 5-way kind accuracy (about 79%) is lower than detection** because most of its errors are
+  boundaries between non-newsletter kinds: marketplace replies the models call notifications, and bank
+  balance alerts that are transactional by the label convention. The digest only cares about
+  newsletter or not.
+- **68 positive examples** is a small sample. `gpt-4.1-mini` and `gpt-4o-mini` score two points higher
+  F1 than `gpt-5.4-mini`, which is one or two emails. Of its 14 errors, 6 are newsletter issues it calls
+  promotions and 6 are promotions it calls newsletters: the editorial-versus-marketing line is the hard part.
 - **The judge is lenient on single-fact errors**: it usually says "partially supported" where a human
   would say "wrong", and misses one in five. "0 unsupported" is not "0 errors".
 - **Retrieval questions are synthetic** and written from the story they target, which is the easy case.
