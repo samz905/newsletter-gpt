@@ -1,0 +1,120 @@
+"""Weekly digest: cross-source stories synthesised with per-sentence citations, plus per-genre briefs."""
+import json
+from datetime import datetime, timedelta
+
+from pydantic import BaseModel, Field
+
+from . import cluster, config
+
+
+class Sentence(BaseModel):
+    text: str
+    cites: list[int] = Field(description="Numbers of the items this sentence rests on")
+
+
+class Synthesis(BaseModel):
+    title: str = Field(description="Headline for the story, under 12 words")
+    sentences: list[Sentence] = Field(description="Two to four sentences")
+
+
+SYSTEM = """You write one entry of a weekly digest from several newsletter items covering the same story.
+Write two to four sentences: what happened first, then what the different sources add or disagree on.
+Every sentence must cite the numbered items it rests on. State only what the items say: no outside
+knowledge, no speculation, no numbers or names that are not in the items."""
+
+
+def window(conn, days: int = config.DIGEST_DAYS) -> tuple[str, str]:
+    end = conn.execute("SELECT MAX(date) FROM emails").fetchone()[0]
+    start = (datetime.fromisoformat(end) - timedelta(days=days)).isoformat()
+    return start, end
+
+
+def evidence(story: dict) -> str:
+    return f"{story['source']}: {story['claim']} Quote: \"{story['quote']}\""
+
+
+def synthesise(llm, stories: list[dict]) -> dict:
+    """Returns {title, sentences: [{text, cites: [story_id]}], dropped}. Uncited sentences are dropped."""
+    items = "\n".join(f"[{i}] {evidence(s)}" for i, s in enumerate(stories, 1))
+    syn, _ = llm.parse(config.WRITER_MODEL, "digest_synthesis", SYSTEM, items, Synthesis)
+    kept, dropped = [], 0
+    for s in syn.sentences:
+        cites = [stories[c - 1]["id"] for c in dict.fromkeys(s.cites) if 1 <= c <= len(stories)]
+        if cites:
+            kept.append({"text": s.text, "cites": cites})
+        else:
+            dropped += 1
+    return {"title": syn.title, "sentences": kept, "dropped": dropped}
+
+
+def _briefs(rows: list[dict], used: set[int]) -> dict[str, list[int]]:
+    """Single-source stories by genre: newest first, one per sender."""
+    out: dict[str, list[int]] = {}
+    seen: set[tuple[str, str]] = set()
+    for r in sorted(rows, key=lambda r: r["date"], reverse=True):
+        genre = r["genre"] or "Other"
+        if r["id"] in used or (genre, r["source"]) in seen or len(out.get(genre, [])) >= config.DIGEST_BRIEFS_PER_GENRE:
+            continue
+        seen.add((genre, r["source"]))
+        out.setdefault(genre, []).append(r["id"])
+    return dict(sorted(out.items(), key=lambda kv: -len(kv[1])))
+
+
+def build(conn, llm, days: int = config.DIGEST_DAYS, threshold: float | None = None) -> dict:
+    """Cluster the window's verified stories, write the digest and store it."""
+    start, end = window(conn, days)
+    rows, vectors = cluster.load(conn, start, end, verified_only=True)
+    if not rows:
+        raise SystemExit("No stories in the digest window. Run `nlgpt extract` and `nlgpt embed` first.")
+    clusters = cluster.greedy_clusters(vectors, threshold or config.CLUSTER_THRESHOLD)
+    top = []
+    for c in cluster.cross_source(clusters, rows)[:config.DIGEST_TOP_CLUSTERS]:
+        members = [rows[i] for i in c]
+        top.append({**synthesise(llm, members), "stories": [m["id"] for m in members],
+                    "sources": sorted({m["source"] for m in members})})
+    used = {sid for t in top for sid in t["stories"]}
+    briefs = _briefs(rows, used)
+    shown = used | {sid for ids in briefs.values() for sid in ids}
+    keep = ("id", "message_id", "headline", "claim", "quote", "source", "subject", "date", "genre")
+    body = {
+        "week_start": start[:10], "week_end": end[:10],
+        "stats": {"stories": len(rows), "newsletters": len({r["message_id"] for r in rows}),
+                  "sources": len({r["source"] for r in rows}), "clusters": len(clusters),
+                  "cross_source_clusters": len(cluster.cross_source(clusters, rows)),
+                  "dropped_uncited_sentences": sum(t["dropped"] for t in top)},
+        "top": top, "briefs": briefs,
+        "stories": {str(r["id"]): {k: r[k] for k in keep} for r in rows if r["id"] in shown},
+    }
+    cur = conn.execute("INSERT INTO digests (week_start, week_end, body_json) VALUES (?,?,?)",
+                       (body["week_start"], body["week_end"], json.dumps(body)))
+    conn.commit()
+    return {"id": cur.lastrowid, **body}
+
+
+def latest(conn) -> dict | None:
+    row = conn.execute("SELECT id, body_json FROM digests ORDER BY id DESC LIMIT 1").fetchone()
+    return {"id": row["id"], **json.loads(row["body_json"])} if row else None
+
+
+def to_markdown(d: dict) -> str:
+    stories = d["stories"]
+    refs: dict[int, int] = {}
+
+    def ref(sid: int) -> str:
+        return f"[{refs.setdefault(sid, len(refs) + 1)}]"
+
+    out = [f"# Weekly digest: {d['week_start']} to {d['week_end']}", "",
+           f"{d['stats']['stories']} stories from {d['stats']['newsletters']} newsletters "
+           f"across {d['stats']['sources']} sources.", "", "## Covered by several sources", ""]
+    for t in d["top"]:
+        out += [f"### {t['title']}", f"*{', '.join(t['sources'])}*", "",
+                " ".join(f"{s['text']} {''.join(ref(c) for c in s['cites'])}" for s in t["sentences"]), ""]
+    for genre, ids in d["briefs"].items():
+        out += [f"## {genre}", ""]
+        out += [f"- **{stories[str(i)]['headline']}** {stories[str(i)]['claim']} {ref(i)}" for i in ids]
+        out.append("")
+    out += ["## Sources", ""]
+    for sid, n in refs.items():
+        s = stories[str(sid)]
+        out.append(f"{n}. {s['source']}, \"{s['subject']}\" ({s['date'][:10]}): \"{s['quote']}\"")
+    return "\n".join(out) + "\n"

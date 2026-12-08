@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Newsletter GPT{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="wordmark" href="/">Newsletter GPT</a>
+  <nav aria-label="Main">
+    <a href="/" {% if page == 'digest' %}aria-current="page"{% endif %}>This week</a>
+    <a href="/ask" {% if page == 'ask' %}aria-current="page"{% endif %}>Ask the archive</a>
+    <a href="/evals" {% if page == 'evals' %}aria-current="page"{% endif %}>Evals</a>
+    <a href="/label" {% if page == 'label' %}aria-current="page"{% endif %}>Review labels</a>
+  </nav>
+</header>
+<main>{% block main %}{% endblock %}</main>
+<script src="/static/cite.js" defer></script>
+</body>
+</html>

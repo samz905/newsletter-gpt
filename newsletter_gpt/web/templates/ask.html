@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Ask the archive{% endblock %}
+{% block main %}
+<h1>Ask the archive</h1>
+<form class="ask" action="/ask" method="get" role="search">
+  <label for="q">Question about anything your newsletters covered</label>
+  <div class="row">
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="What did they say about interest rates?" required autofocus>
+    <button type="submit">Ask</button>
+  </div>
+</form>
+{% if error %}
+<p class="notice" role="alert">{{ error }}</p>
+{% elif a and a.answerable %}
+<article class="story answer">
+  {% with sentences = a.sentences, stories = a.stories, key = "a" %}{% include "_cited.html" %}{% endwith %}
+</article>
+{% elif a %}
+<p class="notice">Nothing in the archive answers that. Try naming the company, person or topic.</p>
+{% endif %}
+{% endblock %}

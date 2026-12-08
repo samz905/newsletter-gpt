@@ -1,0 +1,60 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from .. import config, db, labels
+from ..test_intelligence import _corpus
+from . import app as web
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    conn, llm = _corpus()
+    monkeypatch.setattr(web, "get_conn", lambda: conn)
+    monkeypatch.setattr(web, "get_llm", lambda c: llm)
+    monkeypatch.setattr(config, "EVAL_REPORT", tmp_path / "EVALS.md")
+    return TestClient(web.app), conn, llm
+
+
+def test_empty_states(client):
+    c, conn, _ = client
+    assert "No digest yet" in c.get("/").text
+    assert "No eval results yet" in c.get("/evals").text
+    assert "nlgpt label" in c.get("/label").text
+    assert "<article" not in c.get("/ask").text
+
+
+def test_digest_page_shows_story_and_evidence(client):
+    from .. import digest
+    c, conn, llm = client
+    digest.build(conn, llm, threshold=0.6)
+    page = c.get("/").text
+    assert "GPT launch" in page and "Alpha Daily, Beta Brief" in page
+    assert "<q>OpenAI released a new GPT model</q>" in page and "Sourdough tips" in page
+
+
+def test_ask_answers_and_escapes(client):
+    c, _, llm = client
+    page = c.get("/ask", params={"q": "What did the Fed do?"}).text
+    assert "The Fed held rates." in page and "<q>Fed held interest rates</q>" in page
+    assert "<script>" not in c.get("/ask", params={"q": "<script>x</script>"}).text
+    llm.responder = lambda *a: (_ for _ in ()).throw(RuntimeError("boom"))
+    assert "could not be answered" in c.get("/ask", params={"q": "x"}).text
+
+
+def test_label_review_saves_human_label(client):
+    c, conn, _ = client
+    labels.set_label(conn, "<a@x>", "newsletter", "Technology", source="model:gold")
+    assert "0 of 1 labels" in c.get("/label").text
+    r = c.post("/label", data={"message_id": "<a@x>", "kind": "promotion", "genre": "Technology"}, follow_redirects=False)
+    assert r.status_code == 303
+    row = conn.execute("select kind, genre, source from labels").fetchone()
+    assert tuple(row) == ("promotion", None, "human")
+    assert "Every label is confirmed" in c.get("/label").text
+    assert c.post("/label", data={"message_id": "<a@x>", "kind": "bogus"}).status_code == 400
+
+
+def test_evals_page_renders_markdown_table(client):
+    c, _, _ = client
+    config.EVAL_REPORT.write_text("# Evaluation results\n\n## T\n\n| A | B |\n|---|---|\n| x | **1** |\n")
+    page = c.get("/evals").text
+    assert "<th>A</th>" in page and "<td><strong>1</strong></td>" in page

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Review labels{% endblock %}
+{% block main %}
+<h1>Review labels</h1>
+<p class="lede">{{ human }} of {{ total }} labels are confirmed by you. The rest were assigned by a model, and the evals say so.
+Save a label to confirm or correct it.</p>
+{% if not total %}
+<pre>nlgpt label</pre>
+{% elif not rows %}
+<p class="notice">Every label is confirmed. Run <code>nlgpt eval</code> to refresh the results.</p>
+{% endif %}
+{% for r in rows %}
+<form class="labelcard" action="/label" method="post">
+  <input type="hidden" name="message_id" value="{{ r.message_id }}">
+  <div class="mail">
+    <p class="subject"><strong>{{ r.subject }}</strong></p>
+    <p class="who">{{ r.sender|source }}, {{ r.date[:10] }}</p>
+    <p class="snippet">{{ r.snippet }}</p>
+  </div>
+  <div class="controls">
+    <label>Kind
+      <select name="kind">{% for k in kinds %}<option {% if k == r.kind %}selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+    </label>
+    <label>Genre, for newsletters
+      <select name="genre"><option value="">none</option>{% for g in genres %}<option {% if g == r.genre %}selected{% endif %}>{{ g }}</option>{% endfor %}</select>
+    </label>
+    <button type="submit">Save label</button>
+  </div>
+</form>
+{% endfor %}
+{% endblock %}

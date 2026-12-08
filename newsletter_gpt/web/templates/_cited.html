@@ -1,0 +1,18 @@
+{# A passage whose sentences cite stories; evidence sits in the margin. Needs: sentences, stories, key #}
+<div class="cited">
+  <p class="passage">
+    {%- for s in sentences -%}
+    <span class="sentence" tabindex="0" data-cites="{% for c in s.cites %}{{ key }}-{{ c }} {% endfor %}">{{ s.text }}</span>{{ " " }}
+    {%- endfor -%}
+  </p>
+  <ol class="evidence">
+    {%- set seen = [] -%}
+    {%- for s in sentences %}{% for c in s.cites %}{% if c not in seen %}{% set _ = seen.append(c) %}
+    {%- set st = stories[c|string] %}
+    <li id="{{ key }}-{{ c }}">
+      <q>{{ st.quote }}</q>
+      <cite>{{ st.source }}, {{ st.date[:10] }}<br><span class="subject">{{ st.subject }}</span></cite>
+    </li>
+    {%- endif %}{% endfor %}{% endfor %}
+  </ol>
+</div>
