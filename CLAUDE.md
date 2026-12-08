@@ -4,71 +4,66 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A personal, single-user newsletter digester: a FastAPI server whose APScheduler jobs fetch Gmail over IMAP daily, summarize and genre-tag newsletters with an LLM via OpenRouter, store summaries in SQLite, and once a week synthesize a digest and publish it to Notion. Monitoring is `print` statements by design; there is no logging framework.
+A single-user newsletter intelligence tool. It ingests a Gmail inbox, extracts the individual stories from each newsletter with a verbatim supporting quote, clusters stories across newsletters, writes a weekly digest in which every sentence cites stories, and answers questions over the archive. Every stage has an eval. The design rationale is in `docs/superpowers/specs/2026-12-07-newsletter-intelligence-design.md`.
 
 ## Commands
 
 ```bash
-pip install -r requirements.txt
+uv sync                                   # install (creates .venv)
+uv run pytest                             # unit tests: offline, free, under a second
+uv run pytest newsletter_gpt/test_intelligence.py::test_rrf_prefers_items_ranked_by_both
 
-python app.py                          # server on :8000, starts the scheduler (no reload)
-python test_workflow.py                # full integration run (see warning below)
-python test_workflow.py --manual       # interactive menu to run one job at a time
-
-curl -X POST localhost:8000/jobs/daily   # trigger daily job on a running server
-curl -X POST localhost:8000/jobs/weekly  # trigger weekly job
-curl localhost:8000/status               # scheduler state and next run times
+uv run nlgpt run --days 2                 # ingest + extract + embed (the job to schedule)
+uv run nlgpt digest                       # build and store the weekly digest
+uv run nlgpt ask "question"               # cited answer from the archive
+uv run nlgpt serve --port 8765            # local web UI
+uv run nlgpt status                       # row counts and spend by purpose
+uv run nlgpt label                        # top up the silver-labelled set to LABEL_SET_SIZE
+uv run nlgpt eval [name]                  # one eval, or all six; rewrites EVALS.md
+uv run nlgpt notion                       # publish the latest digest to Notion
 ```
 
-There is no lint config, no build step, and no pytest suite. `test_workflow.py` is a script, not a pytest module: its `test_*` functions return booleans and hit the real Gmail, OpenRouter, Notion and (for `test_fastapi_server`) a server already running on :8000. To run a single check, call the function directly:
+There is no linter configured. Tests live next to the code (`newsletter_gpt/test_*.py`, `newsletter_gpt/web/test_app.py`) and never touch the network: they use `fakes.FakeLLM`, whose embeddings are bag-of-words hashes so texts sharing words are similar.
 
-```bash
-python -c "import test_workflow as t; t.test_notion_integration()"
-```
+**Everything except `pytest`, `status` and `serve` spends money or hits a live service.** `ingest` talks to Gmail, anything using `llm.LLM` talks to OpenAI, `notion` creates a real page. Evals that use the judge (`gpt-5.4`) are the expensive ones: a full `nlgpt eval` is roughly $2–3. Check `nlgpt status` before and after.
 
-Most modules also have a `main()` smoke test and must be run as modules from the repo root, since imports are root-relative (`from config import ...`, `from processors... import ...`):
-
-```bash
-python -m processors.batch_processor     # 2 sample newsletters through the LLM
-python -m processors.weekly_data_extractor
-python openai_client.py                  # one-shot check of the OpenRouter key and model
-```
-
-**Runs are slow on purpose.** Free-tier rate limiting is implemented with `time.sleep`: 1 hour between LLM batches and 10 minutes between retries in the daily job, 15 minutes between genres in the weekly job (all in `config.py`). When exercising the pipeline, lower `BATCH_INTERVAL` / `RETRY_INTERVAL` and set `WEEKLY_DIGEST_TEST_MODE = True` — note that test mode only shortens the weekly intervals, not the daily ones.
-
-Required env vars (`.env`, see `.env.example`): `EMAIL_ADDRESS`, `EMAIL_PASSWORD` (Gmail app password), `OPENROUTER_API_KEY`, `NOTION_TOKEN`, `NOTION_DATABASE_ID`.
+Env vars (`.env`, see `.env.example`): `EMAIL_ADDRESS`, `EMAIL_PASSWORD` (Gmail app password), `OPENAI_API_KEY`, and optionally `NOTION_TOKEN`, `NOTION_DATABASE_ID`.
 
 ## Architecture
 
-Two independent pipelines that meet only at the SQLite `newsletters` table (`data/newsletters.db`). `processors/scheduler.py` owns both and is the only thing `app.py` talks to; the HTTP trigger endpoints call the same job methods synchronously, so a POST blocks until the job (sleeps included) finishes.
+One package (`newsletter_gpt/`), one SQLite file (`data/archive.db`, gitignored), one CLI (`cli.py`, argument parsing only). Stages are idempotent: each processes only rows that lack its output, so any command can be re-run.
 
-**Daily (ingest → summarize → store)**, orchestrated by `DailyNewsletterProcessor`:
+```
+ingest → emails → prefilter → extract → extractions → sync_stories → stories (+FTS5)
+                                                                        │ embed
+                                     digest ← cluster ←─────────────────┤
+                                     qa (BM25 + vector → RRF → answer) ←┘
+```
 
-1. `EmailDailyProcessor` → `email_processing/` (`ImapConnector` → `EmailSearcher` → `EmailParser`, composed by `EmailFetcher`) pulls inbox mail, then `EmailFilters` keeps only mail containing an unsubscribe keyword and no transactional keyword. This filter is deliberately loose; the LLM prompt is told to skip non-newsletters.
-2. `ContentProcessor` runs clean → `BatchProcessor` → enrich → store. `BatchProcessor` sends `BATCH_SIZE` newsletters in one prompt and expects JSON back keyed by 1-based `newsletter_id`, which is how results are mapped back to the source emails. Genres outside `APPROVED_GENRES` are silently coerced to `Technology`.
-3. `SQLiteManager` inserts one row per newsletter: `date, sender, subject, summary, genre, word_count`. Only the summary is persisted, never the original body.
-
-**Weekly (query → synthesize → publish)**, orchestrated by `WeeklyDigestGenerator`:
-
-1. `WeeklyDataExtractor` reads the last 7 days and groups rows by genre into `Document` objects.
-2. One LLM call per genre produces a genre summary, then one more call weaves them into the final markdown digest, saved to `data/digests/weekly_digest_<timestamp>.md`.
-3. `NotionPublisher` converts digest data into Notion blocks and creates a page in the configured database.
-
-All LLM traffic goes through `openai_client.chat_completion`, an OpenAI SDK client pointed at OpenRouter; the model is `DEFAULT_MODEL` in `config.py`.
+- **`emails`** is the source of truth, keyed by Message-ID. `ingest.py` is read-only against the mailbox (`readonly=True`, `BODY.PEEK`), so it never marks mail as read.
+- **`extractions`** has a primary key of `(message_id, model, prompt_version)`. That is what lets the detection eval run several models over the same emails; production reads only rows for `config.EXTRACT_MODEL` and `config.PROMPT_VERSION`.
+- **`stories`** is derived from production newsletter extractions by `extract.sync_stories`. The story is the citation unit everywhere: digest sentences and Q&A answers both cite story ids.
+- **`llm.LLM`** is the only place that calls OpenAI. It writes every call to `llm_calls`, refuses models missing from `config.PRICES`, and raises `BudgetExceeded` once the ledger reaches `config.MAX_SPEND_USD`. Functions take an `llm` argument so tests can pass `FakeLLM`.
+- **Grounding** has two layers. Deterministic: `extract.quote_verified` requires the quote to appear in the email body (after normalising whitespace, typography, link URLs and Markdown markers), the digest uses only verified stories, and citations pointing outside the cluster are discarded along with any sentence left uncited. Model-based: `judge.support` rates a statement against evidence.
+- **The digest's editor step** (`digest._briefs`) asks a model to choose which single-source stories to show. It returns ids only and never writes text.
+- **`evals/`**: each module exposes `run(conn, llm)` and saves `eval_results/<name>.json`; `evals/report.py` renders all of them into `EVALS.md`, which the `/evals` page displays. Add an eval by adding the module, its name in `evals/__init__.py:NAMES`, and a renderer in `report.SECTIONS`.
+- **`web/`**: FastAPI + Jinja, server-rendered, one small script (`static/cite.js`) for sentence-to-quote highlighting. `app.get_conn` and `app.get_llm` are module-level so tests can patch them.
 
 ## Things that will trip you up
 
-- **Notion gets placeholder content.** `NewsletterScheduler._create_digest_data_for_notion` ignores the generated digest and returns today's date twice, `total_newsletters: 0`, and empty `genre_summaries`. The real digest only exists as the markdown file. `generate_weekly_digest` returns just a path, so fixing this means returning or re-reading the genre summaries.
-- **The cleaner's output is unused.** `ContentCleaner` writes a truncated `cleaned_body` (3000 chars), but `BatchProcessor._create_batch_prompt` reads `body`, so full raw bodies go to the LLM.
-- **No deduplication.** The table has no unique constraint and IMAP `SINCE` is date-granular, so "last 24 hours" actually spans up to two calendar days. Re-running the daily job, or two consecutive scheduled runs, inserts duplicate rows that then flow into the weekly digest.
-- **Schedule times are hardcoded** in `scheduler.py` `CronTrigger`s. `DAILY_PROCESSING_TIME`, `WEEKLY_DIGEST_TIME`, `LOG_DIR` and `DIGEST_DIR` in `config.py` are not read anywhere.
-- **Notion property names differ from the README.** The code writes `Name`, `Week` (date range), `Newsletter Count`, and `Genres` (multi-select); the README tells users to create `Title`, `Week Start`, `Week End`, `Total Newsletters`.
-- **Two `Document` classes.** `sqlite_manager.py` uses `langchain.schema.Document`; `weekly_data_extractor.py` defines its own and that is the one the weekly pipeline uses. The langchain documents built in `ContentProcessor._create_documents` are discarded.
-- **Dead code:** `processors/digest_formatter.py` and `EmailFetcher.fetch_emails_from_last_7_days` have no callers.
-- `data/newsletters.db` is committed to git and holds real summaries; running the daily job dirties the working tree.
-- `requirements.txt` is a full environment freeze and includes heavy packages nothing imports (`torch`, `transformers`, `accelerate`). Actual imports: fastapi, uvicorn, apscheduler, openai, python-dotenv, notion-client, langchain, requests.
+- **Changing the extraction prompt or schema means bumping `PROMPT_VERSION`**, which makes every email "pending" again. Re-extracting the archive costs about $2.40 per 1,000 emails, and the model comparison must be re-run too.
+- **SQLite and threads.** `extract.run` and `labels.silver_label` fan out over a thread pool. Read rows before fanning out and write under `llm.lock`; reading from the shared connection inside a worker fails intermittently.
+- **Judge evidence must match extractor input.** The extractor sees `body[:MAX_BODY_CHARS]`. An eval that shows the judge less than that reports false "unsupported" verdicts for claims from late in an email.
+- **`config.CLUSTER_THRESHOLD` is set by hand** from the clustering eval's `chosen` value; the eval does not write it back. The same goes for `EXTRACT_MODEL` and the detection eval.
+- **Label provenance matters.** `labels.source` is `human`, `model:<name>` or `adjudicated:claude`. `silver_label` never overwrites an existing label. Report the provenance split whenever you quote detection numbers; as of writing no label is human-confirmed.
+- **Stored quotes are display-cleaned** (`extract.display_quote`) at `sync_stories` time, while `quote_verified` is computed from the raw model output. Do not re-verify from the stored quote.
+- **The digest window ends at the newest email**, not today, so `nlgpt digest` on a stale archive rebuilds an old week.
+- **The Notion API version in use puts properties on the data source**, not the database. `notion.publish` resolves `databases.retrieve → data_sources[0]` and fills only the properties that exist with the expected type.
+- **`data/` holds private email.** Never commit it, and do not paste email bodies into docs or tests. `eval_results/` and `EVALS.md` contain numbers only and are committed.
 
-## Conventions (from `.cursor/rules`)
+## Conventions
 
-- Any reusable value that might need changing later goes in `config.py` and is imported from there, not inlined.
-- Prefer small, single-responsibility modules over large files; new processors should be split into focused pieces the way `email_processing/` is.
+- Any tunable value goes in `newsletter_gpt/config.py` and is imported from there, not inlined.
+- Small single-responsibility modules; files stay well under 500 lines and functions under 50.
+- Deliberate shortcuts are marked with a `ponytail:` comment naming the ceiling and the upgrade path.
+- Commit messages use `type(scope): subject` and never mention Claude.

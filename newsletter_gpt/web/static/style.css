@@ -43,6 +43,7 @@ pre { background: var(--field); border: 1px solid var(--rule); padding: 1rem; ma
 .sentence { cursor: default; border-radius: 2px; }
 .sentence.lit { background: var(--marker); }
 .evidence { list-style: none; margin: .25rem 0 0; padding: 0; font-family: var(--sans); font-size: .8rem; line-height: 1.45; color: var(--muted); }
+.story .evidence { max-height: 24rem; overflow-y: auto; scrollbar-width: thin; }
 .evidence li { padding: 0 0 .7rem .8rem; border-left: 2px solid var(--rule); }
 .evidence li + li { padding-top: .1rem; }
 .evidence q { color: var(--ink); quotes: "\201C" "\201D"; }
@@ -75,13 +76,14 @@ button:hover { background: var(--link); border-color: var(--link); }
 .report h2 { max-width: none; }
 .report p { max-width: 46rem; }
 .report table { border-collapse: collapse; margin: 1rem 0 1.5rem; display: block; overflow-x: auto; }
-.report th, .report td { text-align: right; padding: .4rem .9rem; border-bottom: 1px solid var(--rule); white-space: nowrap;
+.report th, .report td { text-align: right; padding: .4rem .6rem; border-bottom: 1px solid var(--rule); white-space: nowrap;
   font-variant-numeric: tabular-nums; }
 .report th:first-child, .report td:first-child { text-align: left; padding-left: 0; }
-.report th { border-bottom: 2px solid var(--ink); font-weight: 600; }
+.report th { border-bottom: 2px solid var(--ink); font-weight: 600; white-space: normal; vertical-align: bottom; }
 
 @media (max-width: 52rem) {
   h1 { font-size: 1.9rem; }
   .cited, .labelcard { grid-template-columns: minmax(0, 1fr); }
   .evidence { margin-top: .8rem; }
+  .story .evidence { max-height: 16rem; }
 }

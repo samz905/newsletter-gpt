@@ -1,0 +1,11 @@
+{
+  "extract_model": "gpt-5.4-mini",
+  "n": 50,
+  "judge": "gpt-5.4",
+  "verdicts": {
+    "supported": 48,
+    "partially_supported": 2,
+    "unsupported": 0
+  },
+  "unsupported_rate": 0.0
+}

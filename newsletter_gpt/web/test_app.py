@@ -58,3 +58,9 @@ def test_evals_page_renders_markdown_table(client):
     config.EVAL_REPORT.write_text("# Evaluation results\n\n## T\n\n| A | B |\n|---|---|\n| x | **1** |\n")
     page = c.get("/evals").text
     assert "<th>A</th>" in page and "<td><strong>1</strong></td>" in page
+
+
+def test_week_heading():
+    assert web.week({"week_start": "2026-12-01", "week_end": "2026-12-08"}) == "1 to 8 December 2026"
+    assert web.week({"week_start": "2026-11-28", "week_end": "2026-12-05"}) == "28 November to 5 December 2026"
+    assert web.week({"week_start": "2026-12-28", "week_end": "2027-01-04"}) == "28 December 2026 to 4 January 2027"

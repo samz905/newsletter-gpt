@@ -1,5 +1,5 @@
 """Story embeddings and cross-source clustering."""
-from email.utils import parseaddr
+import re
 
 import numpy as np
 
@@ -11,8 +11,10 @@ def story_text(s) -> str:
 
 
 def sender_name(sender: str) -> str:
-    name, addr = parseaddr(sender)
-    return name or addr or sender
+    """Display name of a From header. parseaddr mangles unquoted names containing '@'."""
+    m = re.match(r"\s*(.*?)\s*<([^>]*)>\s*$", sender)
+    name, addr = (m[1].strip('"\' '), m[2]) if m else ("", sender.strip())
+    return name or addr
 
 
 def embed_stories(conn, llm) -> int:
@@ -65,6 +67,21 @@ def greedy_clusters(vectors: np.ndarray, threshold: float = config.CLUSTER_THRES
                 continue
         clusters.append([i])
         sums.append(v.copy())
+    return _merge_close(clusters, sums, threshold)
+
+
+def _merge_close(clusters, sums, threshold) -> list[list[int]]:
+    """The single pass can open two clusters for one event; fold together any whose centroids match."""
+    merged = True
+    while merged and len(clusters) > 1:
+        merged = False
+        unit = np.array(sums) / np.linalg.norm(np.array(sums), axis=1, keepdims=True)
+        sims = np.triu(unit @ unit.T, k=1)
+        a, b = np.unravel_index(sims.argmax(), sims.shape)
+        if sims[a, b] >= threshold:
+            clusters[a] = sorted(clusters[a] + clusters.pop(b))
+            sums[a] = sums[a] + sums.pop(b)
+            merged = True
     return clusters
 
 

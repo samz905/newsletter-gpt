@@ -61,6 +61,9 @@ def test_clustering_score_is_weighted():
     s = score(judged, 0.6)
     assert round(s["precision"], 3) == round(1 / 11, 3) and round(s["recall"], 3) == round(1 / 3, 3)
     assert score(judged, 0.8) == {"precision": 1.0, "recall": 1 / 3, "f1": 0.5}
+    from .evals.clustering import choose
+    assert choose({"0.60": {"precision": 0.7}, "0.70": {"precision": 0.94}, "0.75": {"precision": 1.0}}) == 0.70
+    assert choose({"0.60": {"precision": 0.7}, "0.70": {"precision": 0.8}}) == 0.70
 
 
 def test_retrieval_score():

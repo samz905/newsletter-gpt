@@ -8,14 +8,28 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .. import cluster, config, db, digest, labels, qa
+from .. import cluster, config, db, digest, extract, labels, qa
 from ..evals import report
 
 HERE = Path(__file__).parent
 app = FastAPI(title="Newsletter GPT")
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
+# cache-bust static files whenever they change
+templates.env.globals["v"] = int(max(f.stat().st_mtime for f in (HERE / "static").iterdir()))
 templates.env.filters["source"] = cluster.sender_name
+templates.env.filters["nolinks"] = lambda t: extract._LINKS.sub("", t)
+
+
+def week(d: dict) -> str:
+    """'1 to 8 December 2026', spelling out whatever differs between the two dates."""
+    from datetime import date
+    a, b = date.fromisoformat(d["week_start"]), date.fromisoformat(d["week_end"])
+    start = f"{a.day}" + (f" {a:%B}" if (a.month, a.year) != (b.month, b.year) else "") + (f" {a.year}" if a.year != b.year else "")
+    return f"{start} to {b.day} {b:%B} {b.year}"
+
+
+templates.env.filters["week"] = week
 
 
 def get_conn():
@@ -85,7 +99,7 @@ def evals_page(request: Request):
 def label_page(request: Request):
     conn = get_conn()
     rows = conn.execute(
-        "SELECT l.*, e.sender, e.subject, e.date, substr(e.body, 1, 600) AS snippet FROM labels l"
+        "SELECT l.*, e.sender, e.subject, e.date, substr(e.body, 1, 3000) AS snippet FROM labels l"
         " JOIN emails e USING (message_id) WHERE l.source != 'human'"
         " ORDER BY (l.kind = 'newsletter') DESC, e.date DESC LIMIT 25").fetchall()
     prov = labels.provenance(conn)

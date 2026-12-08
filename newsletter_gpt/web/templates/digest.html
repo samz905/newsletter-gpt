@@ -7,7 +7,7 @@
 <pre>nlgpt run --days 14
 nlgpt digest</pre>
 {% else %}
-<h1>{{ d.week_start }} to {{ d.week_end }}</h1>
+<h1>{{ d|week }}</h1>
 <p class="lede">{{ d.stats.stories }} stories from {{ d.stats.newsletters }} newsletters by {{ d.stats.sources }} senders.
 Every sentence below rests on the quotes beside it. Point at a sentence to see which.</p>
 

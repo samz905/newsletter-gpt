@@ -13,7 +13,7 @@ INGEST_DAYS = 14
 MAX_BODY_CHARS = 12_000  # body sent to the LLM; longer emails are truncated
 
 # Models
-EXTRACT_MODEL = "gpt-5.4-nano"  # production extractor, chosen by the detection eval
+EXTRACT_MODEL = "gpt-5.4-mini"  # production extractor: best F1 in the detection eval (see EVALS.md)
 CANDIDATE_MODELS = ["gpt-5.4-nano", "gpt-5.4-mini", "gpt-4.1-mini", "gpt-4o-mini"]
 STRONG_MODEL = "gpt-5.4"  # silver labels and judge
 WRITER_MODEL = "gpt-5.4-mini"  # digest synthesis and answers
@@ -50,10 +50,12 @@ TRANSACTIONAL_KEYWORDS = [
 ]
 
 # Clustering and digest
-CLUSTER_THRESHOLD = 0.62  # cosine; tuned by the clustering eval
+CLUSTER_THRESHOLD = 0.70  # cosine; chosen by the clustering eval (see EVALS.md)
+CLUSTER_MIN_PRECISION = 0.90  # a wrong merge makes the digest conflate two events, so favour precision
 DIGEST_DAYS = 7
 DIGEST_TOP_CLUSTERS = 8
 DIGEST_BRIEFS_PER_GENRE = 4
+DIGEST_BRIEF_CANDIDATES = 30  # per genre, shown to the editor model
 
 # Retrieval
 RETRIEVE_K = 8

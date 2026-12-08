@@ -61,6 +61,9 @@ def test_quote_verified_tolerates_whitespace_and_typography():
     assert extract.quote_verified('the fed held rates - "for now" at 4.5%', body)
     assert not extract.quote_verified("The Fed cut rates", body)
     assert not extract.quote_verified("", body)
+    linked = "Three hikes <https://x.co/a?b=1> are coming. In [a recent **post**](https://y.co) he said so."
+    assert extract.quote_verified("Three hikes are coming. In a recent post he said so.", linked)
+    assert extract.display_quote("Google [released](https://g.co/x)\nCellGemma\n, a **free** model") == "Google released CellGemma, a free model"
 
 
 def _extraction(kind="newsletter"):
@@ -91,3 +94,8 @@ def test_non_newsletters_produce_no_stories():
     ingest.store(conn, [ingest.parse_message(_raw(body="50% off! unsubscribe"))])
     extract.run(conn, FakeLLM(lambda *a: _extraction("promotion")), "m")
     assert extract.sync_stories(conn, "m") == 0
+
+
+def test_html_in_plain_part_and_invisible_characters_are_cleaned():
+    assert ingest.clean_plain("<!DOCTYPE html><html><body><p>Top funds</p></body></html>") == "Top funds"
+    assert ingest.clean_plain("Hey\u200d\u200e\u200f \u200d there") == "Hey there"

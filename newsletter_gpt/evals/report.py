@@ -34,7 +34,9 @@ def _support(title: str, blurb: str):
         rows = [[k, v] for k, v in r["verdicts"].items()]
         return (f"## {title}\n\n{blurb} Judge: `{r['judge']}`, n = {r['n']}.\n\n"
                 + _table(["Verdict", "Count"], rows)
-                + f"\n**Unsupported rate: {_pct(r['unsupported_rate'])}**\n")
+                + f"\n**Fully supported: {_pct(r['verdicts']['supported'] / r['n'] if r['n'] else 0)}. "
+                f"Unsupported: {_pct(r['unsupported_rate'])}.** A partial verdict means at least one detail "
+                f"is not in the cited evidence; see judge validity for how much weight the judge can bear.\n")
     return render
 
 
@@ -43,16 +45,21 @@ def _clustering(r) -> str:
             for t, c in sorted((float(t), c) for t, c in r["by_threshold"].items())]
     return (f"## Story clustering\n\n{r['pairs_judged']} story pairs from different senders, sampled across the "
             f"similarity range and judged same-event or not by `{r['judge']}`. A pair is predicted positive when "
-            f"cosine similarity is at or above the threshold. Chosen threshold: **{r['chosen']:.2f}**.\n\n"
+            f"cosine similarity is at or above the threshold. Pairs under 0.40 are assumed different. A wrong merge "
+            f"makes the digest conflate two events, so the chosen threshold is the lowest one with pair precision "
+            f"of at least {_pct(r['min_precision'])}: **{r['chosen']:.2f}**.\n\n"
             + _table(["Threshold", "Clusters", "Multi-source clusters", "Pair precision", "Pair recall", "F1"], rows))
 
 
 def _judge(r) -> str:
-    return (f"## Judge validity\n\nThe judge was given {r['n_planted']} statements paired with evidence from an "
-            f"unrelated story, and {r['n_genuine']} statements paired with their own evidence.\n\n"
+    return (f"## Judge validity\n\n{r['n_planted']} extracted claims were rewritten by a model so that exactly one fact "
+            f"is wrong, then judged against the source email, alongside the {r['n_genuine']} original claims.\n\n"
             + _table(["Check", "Result"], [
-                ["Planted unsupported statements caught", _pct(r["planted_caught"])],
-                ["Genuine statements wrongly flagged", _pct(r["genuine_flagged"])]]))
+                ["Altered claims not rated supported (caught)", _pct(r["planted_caught"])],
+                ["Altered claims rated unsupported outright", _pct(r["planted_rated_unsupported"])],
+                ["Original claims rated unsupported", _pct(r["genuine_flagged"])]])
+            + "\nThe judge usually marks a single wrong fact as partially supported, not unsupported, and it "
+            "misses some altogether. Read the faithfulness numbers above with that sensitivity in mind.\n")
 
 
 def _retrieval(r) -> str:

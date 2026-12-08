@@ -1,0 +1,16 @@
+{
+  "digest_id": 5,
+  "week": [
+    "2026-12-01",
+    "2026-12-08"
+  ],
+  "dropped_uncited_sentences": 0,
+  "n": 30,
+  "judge": "gpt-5.4",
+  "verdicts": {
+    "supported": 27,
+    "partially_supported": 3,
+    "unsupported": 0
+  },
+  "unsupported_rate": 0.0
+}

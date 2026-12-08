@@ -30,6 +30,7 @@ def bm25(conn, query: str, k: int) -> list[int]:
 def vector(rows: list[dict], vectors: np.ndarray, query_vec: np.ndarray, k: int) -> list[int]:
     if not rows:
         return []
+    # ponytail: brute-force scan over every story vector; move to sqlite-vec past ~100k stories
     order = np.argsort(-(vectors @ query_vec))[:k]
     return [rows[i]["id"] for i in order]
 

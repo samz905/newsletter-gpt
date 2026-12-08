@@ -42,8 +42,20 @@ For every other kind, genre is null and stories is empty."""
 _TYPO = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'", "—": "-", "–": "-", "…": "..."})
 
 
+_LINKS = re.compile(r"<https?://[^>\s]*>|\(https?://[^)\s]*\)|https?://\S+")
+
+
 def _norm(text: str) -> str:
-    return re.sub(r"\s+", " ", text.translate(_TYPO)).strip().lower()
+    """Canonical form for quote matching: plain-text emails interleave prose with link targets
+    and Markdown markers, which a faithful quote leaves out."""
+    text = re.sub(r"[\[\]*_]", "", _LINKS.sub(" ", text.translate(_TYPO)))
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def display_quote(quote: str) -> str:
+    """The quote as shown to readers: link targets and Markdown markers removed, whitespace collapsed."""
+    text = re.sub(r"\s+", " ", re.sub(r"[\[\]*_]", "", _LINKS.sub(" ", quote))).strip()
+    return re.sub(r" ([,.;:!?])", r"\1", text)
 
 
 def quote_verified(quote: str, body: str) -> bool:
@@ -120,7 +132,8 @@ def sync_stories(conn, model: str = config.EXTRACT_MODEL) -> int:
         for s in json.loads(r["stories_json"]):
             conn.execute(
                 "INSERT INTO stories (message_id, headline, claim, quote, quote_verified) VALUES (?,?,?,?,?)",
-                (r["message_id"], s["headline"], s["claim"], s["quote"], int(quote_verified(s["quote"], r["body"]))),
+                (r["message_id"], s["headline"], s["claim"], display_quote(s["quote"]),
+                 int(quote_verified(s["quote"], r["body"]))),
             )
             n += 1
     conn.commit()

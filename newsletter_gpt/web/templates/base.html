@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Newsletter GPT{% endblock %}</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v={{ v }}">
 </head>
 <body>
 <header class="masthead">
@@ -17,6 +17,6 @@
   </nav>
 </header>
 <main>{% block main %}{% endblock %}</main>
-<script src="/static/cite.js" defer></script>
+<script src="/static/cite.js?v={{ v }}" defer></script>
 </body>
 </html>

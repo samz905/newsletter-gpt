@@ -1,5 +1,6 @@
 """Weekly digest: cross-source stories synthesised with per-sentence citations, plus per-genre briefs."""
 import json
+import re
 from datetime import datetime, timedelta
 
 from pydantic import BaseModel, Field
@@ -17,9 +18,18 @@ class Synthesis(BaseModel):
     sentences: list[Sentence] = Field(description="Two to four sentences")
 
 
+class Picks(BaseModel):
+    ids: list[int] = Field(description="Numbers of the chosen items, best first")
+
+
+EDITOR = """You are the editor of a weekly digest. From the numbered items pick the {n} a curious general
+reader would most want to know: news, findings and ideas. Skip job listings, adverts, event plugs,
+product promotions and anything addressed to one person. Pick fewer if fewer qualify."""
+
 SYSTEM = """You write one entry of a weekly digest from several newsletter items covering the same story.
 Write two to four sentences: what happened first, then what the different sources add or disagree on.
-Every sentence must cite the numbered items it rests on. State only what the items say: no outside
+Every sentence must cite the numbered items it rests on, in the cites field only: do not write
+item numbers or brackets in the text. State only what the items say: no outside
 knowledge, no speculation, no numbers or names that are not in the items."""
 
 
@@ -41,22 +51,40 @@ def synthesise(llm, stories: list[dict]) -> dict:
     for s in syn.sentences:
         cites = [stories[c - 1]["id"] for c in dict.fromkeys(s.cites) if 1 <= c <= len(stories)]
         if cites:
-            kept.append({"text": s.text, "cites": cites})
+            kept.append({"text": clean_text(s.text), "cites": cites})
         else:
             dropped += 1
     return {"title": syn.title, "sentences": kept, "dropped": dropped}
 
 
-def _briefs(rows: list[dict], used: set[int]) -> dict[str, list[int]]:
+def clean_text(text: str) -> str:
+    """Drop citation markers the writer left in the prose; citations live in the cites field."""
+    return re.sub(r"\s{2,}", " ", re.sub(r"\s*\[[\d,\s]+\]", "", text)).strip()
+
+
+def _candidates(rows: list[dict], used: set[int]) -> dict[str, list[dict]]:
     """Single-source stories by genre: newest first, one per sender."""
-    out: dict[str, list[int]] = {}
+    out: dict[str, list[dict]] = {}
     seen: set[tuple[str, str]] = set()
     for r in sorted(rows, key=lambda r: r["date"], reverse=True):
         genre = r["genre"] or "Other"
-        if r["id"] in used or (genre, r["source"]) in seen or len(out.get(genre, [])) >= config.DIGEST_BRIEFS_PER_GENRE:
+        if r["id"] in used or (genre, r["source"]) in seen or len(out.get(genre, [])) >= config.DIGEST_BRIEF_CANDIDATES:
             continue
         seen.add((genre, r["source"]))
-        out.setdefault(genre, []).append(r["id"])
+        out.setdefault(genre, []).append(r)
+    return out
+
+
+def _briefs(llm, rows: list[dict], used: set[int]) -> dict[str, list[int]]:
+    """An editor model picks which single-source stories to show. It selects; it never writes."""
+    out = {}
+    n = config.DIGEST_BRIEFS_PER_GENRE
+    for genre, cands in _candidates(rows, used).items():
+        items = "\n".join(f"[{i}] {s['headline']}. {s['claim']}" for i, s in enumerate(cands, 1))
+        picks, _ = llm.parse(config.WRITER_MODEL, "digest_editor", EDITOR.format(n=n), items, Picks)
+        ids = [cands[i - 1]["id"] for i in dict.fromkeys(picks.ids) if 1 <= i <= len(cands)][:n]
+        if ids:
+            out[genre] = ids
     return dict(sorted(out.items(), key=lambda kv: -len(kv[1])))
 
 
@@ -73,7 +101,7 @@ def build(conn, llm, days: int = config.DIGEST_DAYS, threshold: float | None = N
         top.append({**synthesise(llm, members), "stories": [m["id"] for m in members],
                     "sources": sorted({m["source"] for m in members})})
     used = {sid for t in top for sid in t["stories"]}
-    briefs = _briefs(rows, used)
+    briefs = _briefs(llm, rows, used)
     shown = used | {sid for ids in briefs.values() for sid in ids}
     keep = ("id", "message_id", "headline", "claim", "quote", "source", "subject", "date", "genre")
     body = {

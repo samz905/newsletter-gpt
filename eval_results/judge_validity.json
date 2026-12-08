@@ -1,0 +1,8 @@
+{
+  "judge": "gpt-5.4",
+  "n_planted": 30,
+  "n_genuine": 30,
+  "planted_caught": 0.8,
+  "planted_rated_unsupported": 0.16666666666666666,
+  "genuine_flagged": 0.0
+}

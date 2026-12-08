@@ -15,7 +15,7 @@ Save a label to confirm or correct it.</p>
   <div class="mail">
     <p class="subject"><strong>{{ r.subject }}</strong></p>
     <p class="who">{{ r.sender|source }}, {{ r.date[:10] }}</p>
-    <p class="snippet">{{ r.snippet }}</p>
+    <p class="snippet">{{ (r.snippet|nolinks)[:500] }}</p>
   </div>
   <div class="controls">
     <label>Kind

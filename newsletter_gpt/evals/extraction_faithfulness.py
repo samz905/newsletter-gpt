@@ -5,7 +5,7 @@ from .. import config, judge
 from .metrics import save
 
 N = 50
-EVIDENCE_CHARS = 8000
+EVIDENCE_CHARS = config.MAX_BODY_CHARS  # the judge must see everything the extractor saw
 
 
 def sample_stories(conn, n: int, seed: int) -> list:

@@ -1,0 +1,84 @@
+{
+  "labels": 400,
+  "label_newsletters": 67,
+  "label_provenance": {
+    "adjudicated:claude": 7,
+    "model:gpt-5.4": 393
+  },
+  "prefilter": {
+    "model": "prefilter (keywords)",
+    "n": 400,
+    "precision": 0.22333333333333333,
+    "recall": 1.0,
+    "f1": 0.36512261580381467,
+    "tp": 67,
+    "fp": 233,
+    "fn": 0
+  },
+  "models": [
+    {
+      "model": "gpt-5.4-nano",
+      "n": 400,
+      "precision": 0.788235294117647,
+      "recall": 1.0,
+      "f1": 0.8815789473684211,
+      "tp": 67,
+      "fp": 18,
+      "fn": 0,
+      "kind_accuracy": 0.855,
+      "genre_accuracy": 0.8059701492537313,
+      "quote_verbatim_rate": 0.8861209964412812,
+      "stories": 562,
+      "cost_per_1k_emails": 0.68942375,
+      "median_latency_s": 1.3407344818115234
+    },
+    {
+      "model": "gpt-5.4-mini",
+      "n": 400,
+      "precision": 0.8857142857142857,
+      "recall": 0.9253731343283582,
+      "f1": 0.9051094890510949,
+      "tp": 62,
+      "fp": 8,
+      "fn": 5,
+      "kind_accuracy": 0.8575,
+      "genre_accuracy": 0.8709677419354839,
+      "quote_verbatim_rate": 0.9405737704918032,
+      "stories": 488,
+      "cost_per_1k_emails": 2.408655,
+      "median_latency_s": 1.1704343557357788
+    },
+    {
+      "model": "gpt-4.1-mini",
+      "n": 400,
+      "precision": 0.8481012658227848,
+      "recall": 1.0,
+      "f1": 0.9178082191780821,
+      "tp": 67,
+      "fp": 12,
+      "fn": 0,
+      "kind_accuracy": 0.8225,
+      "genre_accuracy": 0.7910447761194029,
+      "quote_verbatim_rate": 0.6623616236162362,
+      "stories": 542,
+      "cost_per_1k_emails": 1.112184,
+      "median_latency_s": 1.4652010202407837
+    },
+    {
+      "model": "gpt-4o-mini",
+      "n": 400,
+      "precision": 0.8873239436619719,
+      "recall": 0.9402985074626866,
+      "f1": 0.9130434782608696,
+      "tp": 63,
+      "fp": 8,
+      "fn": 4,
+      "kind_accuracy": 0.8175,
+      "genre_accuracy": 0.8571428571428571,
+      "quote_verbatim_rate": 0.7537593984962406,
+      "stories": 532,
+      "cost_per_1k_emails": 0.38289449999999997,
+      "median_latency_s": 1.3890520334243774
+    }
+  ]
+}

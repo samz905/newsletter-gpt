@@ -38,6 +38,12 @@ def score(judged: list[tuple[float, float, bool]], threshold: float) -> dict:
     return {"precision": p, "recall": r, "f1": 2 * p * r / (p + r) if p + r else 0.0}
 
 
+def choose(by_threshold: dict) -> float:
+    """Lowest threshold (so highest recall) whose pair precision meets the floor; else the most precise."""
+    ok = [float(t) for t, m in by_threshold.items() if m["precision"] >= config.CLUSTER_MIN_PRECISION]
+    return min(ok) if ok else float(max(by_threshold, key=lambda t: by_threshold[t]["precision"]))
+
+
 def run(conn, llm) -> dict:
     rows, vectors = cluster.load(conn, *digest.window(conn), verified_only=True)
     pairs = sample_pairs(rows, vectors)
@@ -49,7 +55,7 @@ def run(conn, llm) -> dict:
         clusters = cluster.greedy_clusters(vectors, t)
         by_threshold[f"{t:.2f}"] = {**score(judged, t), "clusters": len(clusters),
                                     "multi_source": len(cluster.cross_source(clusters, rows))}
-    chosen = max(THRESHOLDS, key=lambda t: by_threshold[f"{t:.2f}"]["f1"])
     return save("clustering", {"judge": config.STRONG_MODEL, "stories": len(rows), "pairs_judged": len(judged),
-                               "same_event_pairs": sum(same), "by_threshold": by_threshold, "chosen": chosen,
+                               "same_event_pairs": sum(same), "by_threshold": by_threshold, "chosen": choose(by_threshold),
+                               "min_precision": config.CLUSTER_MIN_PRECISION,
                                "configured": config.CLUSTER_THRESHOLD})

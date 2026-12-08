@@ -24,9 +24,15 @@ def html_to_text(html: str) -> str:
 
 
 def _tidy(text: str) -> str:
-    text = re.sub(r"[ \t ​‌͏﻿]+", " ", text)
+    text = re.sub(r"[ \t ​-‏͏⁠﻿]+", " ", text)
     lines = [ln.strip() for ln in text.splitlines()]
     return "\n".join(ln for ln in lines if ln)
+
+
+def clean_plain(text: str) -> str:
+    """Some senders put an HTML document in the text/plain part."""
+    looks_html = re.match(r"\s*(<!doctype html|<html)", text, re.I)
+    return html_to_text(text) if looks_html else _tidy(text)
 
 
 def _header(msg, name: str) -> str:
@@ -50,7 +56,7 @@ def _body(msg) -> str:
         elif part.get_content_subtype() == "html" and html is None:
             html = text
     if plain and plain.strip():
-        return _tidy(plain)
+        return clean_plain(plain)
     return html_to_text(html) if html else ""
 
 
@@ -95,6 +101,8 @@ def _fetch_parts(mail, ids: list[bytes], what: str) -> list[bytes]:
 def fetch_new(conn, days: int) -> list[dict]:
     """Fetch emails from the last `days` days that are not stored yet."""
     load_dotenv(config.ROOT / ".env")
+    if not os.getenv("EMAIL_ADDRESS") or not os.getenv("EMAIL_PASSWORD"):
+        raise SystemExit("Set EMAIL_ADDRESS and EMAIL_PASSWORD (a Gmail app password) in .env")
     mail = imaplib.IMAP4_SSL(config.IMAP_HOST, config.IMAP_PORT)
     mail.login(os.environ["EMAIL_ADDRESS"], os.environ["EMAIL_PASSWORD"])
     try:

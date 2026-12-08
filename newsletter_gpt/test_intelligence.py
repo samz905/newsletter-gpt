@@ -1,7 +1,7 @@
 import numpy as np
 
 from . import cluster, db, digest, extract, ingest, qa
-from .digest import Sentence, Synthesis
+from .digest import Picks, Sentence, Synthesis
 from .extract import Extraction, Story
 from .fakes import FakeLLM, _vec
 from .qa import Answer
@@ -21,9 +21,11 @@ def _responder(model, purpose, user, schema):
                           stories=[Story(headline=h, claim=c, quote=q) for h, c, q in STORIES[key][1]])
     if schema is Synthesis:
         return Synthesis(title="GPT launch", sentences=[
-            Sentence(text="OpenAI released a model.", cites=[1, 2, 2]),
+            Sentence(text="OpenAI released a model. [1,2]", cites=[1, 2, 2]),
             Sentence(text="Out of range cite only.", cites=[9]),
             Sentence(text="No cite.", cites=[])])
+    if schema is Picks:
+        return Picks(ids=[2, 1, 1, 99])
     if schema is Answer:
         return Answer(answerable=True, sentences=[Sentence(text="The Fed held rates.", cites=[1])])
 
@@ -47,6 +49,10 @@ def test_greedy_clusters_groups_similar_vectors():
     assert cluster.greedy_clusters(v, 0.6) == [[0, 2], [1]]
     assert cluster.greedy_clusters(v, 0.999) == [[0], [1], [2]]
     assert cluster.greedy_clusters(np.zeros((0, 4), dtype=np.float32)) == []
+    # an early outlier opens a second cluster for the same event; the merge pass folds it back
+    a, b = np.array([1, 0, 0], dtype=np.float32), np.array([0.6, 0.8, 0], dtype=np.float32)
+    mid = (a + b) / np.linalg.norm(a + b)
+    assert cluster._merge_close([[0], [1, 2]], [a, b + mid], 0.75) == [[0, 1, 2]]
 
 
 def test_cross_source_needs_two_senders():
@@ -54,6 +60,8 @@ def test_cross_source_needs_two_senders():
     assert cluster.cross_source([[0, 1], [0, 2, 3], [2, 3]], rows) == [[0, 2, 3], [2, 3]]
     assert cluster.sender_name("Alpha Daily <a@x.com>") == "Alpha Daily"
     assert cluster.sender_name("a@x.com") == "a@x.com"
+    assert cluster.sender_name("Damien @ The AiEdge <d@mail.x.com>") == "Damien @ The AiEdge"
+    assert cluster.sender_name('"Hulu" <h@x.com>') == "Hulu" and cluster.sender_name("<h@x.com>") == "h@x.com"
 
 
 def test_digest_build_cites_only_real_stories():
@@ -63,6 +71,7 @@ def test_digest_build_cites_only_real_stories():
     top = d["top"][0]
     assert top["sources"] == ["Alpha Daily", "Beta Brief"]
     assert len(top["sentences"]) == 1 and top["dropped"] == 2
+    assert top["sentences"][0]["text"] == "OpenAI released a model."
     assert set(top["sentences"][0]["cites"]) == set(top["stories"])
     brief_ids = [i for ids in d["briefs"].values() for i in ids]
     assert len(brief_ids) == 2 and not set(brief_ids) & set(top["stories"])

@@ -1,0 +1,60 @@
+{
+  "judge": "gpt-5.4",
+  "stories": 867,
+  "pairs_judged": 160,
+  "same_event_pairs": 78,
+  "by_threshold": {
+    "0.50": {
+      "precision": 0.2302812295618051,
+      "recall": 1.0,
+      "f1": 0.37435543033331564,
+      "clusters": 247,
+      "multi_source": 18
+    },
+    "0.55": {
+      "precision": 0.44401008827238336,
+      "recall": 1.0,
+      "f1": 0.6149681250545803,
+      "clusters": 385,
+      "multi_source": 25
+    },
+    "0.60": {
+      "precision": 0.6879310344827586,
+      "recall": 0.9065606361829026,
+      "f1": 0.7822570763386839,
+      "clusters": 565,
+      "multi_source": 26
+    },
+    "0.65": {
+      "precision": 0.8081272084805653,
+      "recall": 0.6495313831297926,
+      "f1": 0.7202015430640843,
+      "clusters": 673,
+      "multi_source": 28
+    },
+    "0.70": {
+      "precision": 0.9404040404040404,
+      "recall": 0.5288270377733598,
+      "f1": 0.6769678240319941,
+      "clusters": 734,
+      "multi_source": 30
+    },
+    "0.75": {
+      "precision": 1.0,
+      "recall": 0.39477421187162737,
+      "f1": 0.5660761555691305,
+      "clusters": 784,
+      "multi_source": 29
+    },
+    "0.80": {
+      "precision": 1.0,
+      "recall": 0.23288838398182332,
+      "f1": 0.377793135222299,
+      "clusters": 812,
+      "multi_source": 19
+    }
+  },
+  "chosen": 0.7,
+  "configured": 0.7,
+  "min_precision": 0.9
+}
