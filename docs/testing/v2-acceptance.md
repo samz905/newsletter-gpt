@@ -71,6 +71,7 @@ missing and wrong credentials, budget exhausted, narrow viewport.
 | 36 | Label page shows a varied set, disagreements first | real-ui + unit | 50 cards: 10 Technology, 4 Business, 9 each of notification, personal, promotion, transactional; `test_label_page_mixes_kinds` | verified |
 | 37 | Human labels saved through the UI are counted | real-ui + db | owner confirmed 83 (50 newsletters, 33 others); db `source = human` = 83; EVALS.md provenance line | verified |
 | 38 | Every remaining label reviewed blind | db | 317 labelled without seeing the silver label; 39 disagreements settled one by one (1 overridden); db `adjudicated:claude` = 317, `model:*` = 0; human labels untouched | verified |
+| 40 | CI runs tests and the gate on GitHub | github | Actions on `uplift`: 2 checks passing after push | verified |
 | 39 | Detection re-scored at no cost | real code path + db | ledger $8.2592 before and after; production F1 90.5% → 89.9%; `nlgpt check` passes | verified |
 
 ## Bugs found by testing, fixed and re-run
@@ -93,7 +94,6 @@ missing and wrong credentials, budget exhausted, narrow viewport.
 
 ## Not tested
 
-- **GitHub Actions CI.** `.github/workflows/ci.yml` has not run; it needs a push. `uv sync --locked`, `pytest` and `nlgpt check` pass locally.
 - **Brief filter on the real inbox.** The real digest was not rebuilt after the change (it would spend money and overwrite the week the user reviewed).
 - **Missing-key message in a real browser**: unit-tested only; testing it means starting the server without the key.
 
