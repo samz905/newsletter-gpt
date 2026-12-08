@@ -7,6 +7,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from email.header import decode_header, make_header
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
@@ -90,6 +91,14 @@ def store(conn, emails: list[dict]) -> int:
     return conn.total_changes - before
 
 
+def load_file(conn, path) -> int:
+    """Store emails from a JSON list (message_id, sender, subject, date, body[, list_unsubscribe])."""
+    import json
+    rows = json.loads(Path(path).read_text())
+    return store(conn, [{**r, "list_unsubscribe": int(r.get("list_unsubscribe", 0)), "body": clean_plain(r["body"])}
+                        for r in rows])
+
+
 def _fetch_parts(mail, ids: list[bytes], what: str) -> list[bytes]:
     out = []
     for i in range(0, len(ids), BATCH):
@@ -104,7 +113,11 @@ def fetch_new(conn, days: int) -> list[dict]:
     if not os.getenv("EMAIL_ADDRESS") or not os.getenv("EMAIL_PASSWORD"):
         raise SystemExit("Set EMAIL_ADDRESS and EMAIL_PASSWORD (a Gmail app password) in .env")
     mail = imaplib.IMAP4_SSL(config.IMAP_HOST, config.IMAP_PORT)
-    mail.login(os.environ["EMAIL_ADDRESS"], os.environ["EMAIL_PASSWORD"])
+    try:
+        mail.login(os.environ["EMAIL_ADDRESS"], os.environ["EMAIL_PASSWORD"])
+    except imaplib.IMAP4.error as e:
+        raise SystemExit(f"Gmail refused the login ({e}). Check EMAIL_ADDRESS, and that "
+                         "EMAIL_PASSWORD is an app password, not your account password.") from None
     try:
         mail.select("inbox", readonly=True)
         since = (datetime.now() - timedelta(days=days)).strftime("%d-%b-%Y")

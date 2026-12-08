@@ -3,6 +3,7 @@ import json
 import re
 from datetime import datetime, timedelta
 
+import numpy as np
 from pydantic import BaseModel, Field
 
 from . import cluster, config
@@ -14,7 +15,7 @@ class Sentence(BaseModel):
 
 
 class Synthesis(BaseModel):
-    title: str = Field(description="Headline for the story, under 12 words")
+    title: str = Field(description="Headline under 12 words, stating only facts found in the items")
     sentences: list[Sentence] = Field(description="Two to four sentences")
 
 
@@ -30,7 +31,8 @@ SYSTEM = """You write one entry of a weekly digest from several newsletter items
 Write two to four sentences: what happened first, then what the different sources add or disagree on.
 Every sentence must cite the numbered items it rests on, in the cites field only: do not write
 item numbers or brackets in the text. State only what the items say: no outside
-knowledge, no speculation, no numbers or names that are not in the items."""
+knowledge, no speculation, no numbers or names that are not in the items. The same applies to the
+headline: no word such as "again", "first" or "record" unless an item says so."""
 
 
 def window(conn, days: int = config.DIGEST_DAYS) -> tuple[str, str]:
@@ -88,6 +90,15 @@ def _briefs(llm, rows: list[dict], used: set[int]) -> dict[str, list[int]]:
     return dict(sorted(out.items(), key=lambda kv: -len(kv[1])))
 
 
+def related_to_top(rows: list[dict], vectors: np.ndarray, centroids: list, threshold: float) -> set[int]:
+    """Ids of stories close to a headline story's centroid: other angles on news already covered."""
+    if not centroids or not len(rows):
+        return set()
+    c = np.array(centroids)
+    sims = vectors @ (c / np.linalg.norm(c, axis=1, keepdims=True)).T
+    return {r["id"] for r, s in zip(rows, sims.max(axis=1)) if s >= threshold}
+
+
 def build(conn, llm, days: int = config.DIGEST_DAYS, threshold: float | None = None) -> dict:
     """Cluster the window's verified stories, write the digest and store it."""
     start, end = window(conn, days)
@@ -95,13 +106,14 @@ def build(conn, llm, days: int = config.DIGEST_DAYS, threshold: float | None = N
     if not rows:
         raise SystemExit("No stories in the digest window. Run `nlgpt extract` and `nlgpt embed` first.")
     clusters = cluster.greedy_clusters(vectors, threshold or config.CLUSTER_THRESHOLD)
-    top = []
+    top, centroids = [], []
     for c in cluster.cross_source(clusters, rows)[:config.DIGEST_TOP_CLUSTERS]:
+        centroids.append(vectors[c].sum(axis=0))
         members = [rows[i] for i in c]
         top.append({**synthesise(llm, members), "stories": [m["id"] for m in members],
                     "sources": sorted({m["source"] for m in members})})
     used = {sid for t in top for sid in t["stories"]}
-    briefs = _briefs(llm, rows, used)
+    briefs = _briefs(llm, rows, used | related_to_top(rows, vectors, centroids, config.BRIEF_RELATED_THRESHOLD))
     shown = used | {sid for ids in briefs.values() for sid in ids}
     keep = ("id", "message_id", "headline", "claim", "quote", "source", "subject", "date", "genre")
     body = {

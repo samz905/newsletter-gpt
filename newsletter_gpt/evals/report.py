@@ -75,7 +75,7 @@ SECTIONS = {
         "Extraction faithfulness", "A sample of extracted claims, each judged against the full source email."),
     "clustering": _clustering,
     "digest_faithfulness": _support(
-        "Digest faithfulness", "Every sentence of the latest digest, judged against the stories it cites."),
+        "Digest faithfulness", "Every headline and sentence of the latest digest, judged against the stories it cites."),
     "judge_validity": _judge,
     "retrieval": _retrieval,
 }

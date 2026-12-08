@@ -19,7 +19,8 @@ def test_empty_states(client):
     c, conn, _ = client
     assert "No digest yet" in c.get("/").text
     assert "No eval results yet" in c.get("/evals").text
-    assert "nlgpt label" in c.get("/label").text
+    page = c.get("/label").text
+    assert "No emails are labelled yet" in page and "0 of 0" not in page
     assert "<article" not in c.get("/ask").text
 
 
@@ -64,3 +65,15 @@ def test_week_heading():
     assert web.week({"week_start": "2026-12-01", "week_end": "2026-12-08"}) == "1 to 8 December 2026"
     assert web.week({"week_start": "2026-11-28", "week_end": "2026-12-05"}) == "28 November to 5 December 2026"
     assert web.week({"week_start": "2026-12-28", "week_end": "2027-01-04"}) == "28 December 2026 to 4 January 2027"
+
+
+def test_ask_without_openai_key_says_how_to_fix(client, monkeypatch):
+    from openai import OpenAIError
+    c, _, _ = client
+
+    def no_key(conn):
+        raise OpenAIError("The api_key client option must be set either by passing api_key to the client "
+                          "or by setting the OPENAI_API_KEY environment variable")
+    monkeypatch.setattr(web, "get_llm", no_key)
+    page = c.get("/ask", params={"q": "anything"}).text
+    assert "Add OPENAI_API_KEY to .env" in page and "OpenAIError" not in page

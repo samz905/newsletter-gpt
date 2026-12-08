@@ -81,3 +81,12 @@ def test_report_renders_available_sections(tmp_path, monkeypatch):
         "hybrid": {"hit@1": 0.5, "hit@k": 1.0, "mrr": 0.75}}}))
     text = report.write()
     assert "| hybrid | 50.0% | 100.0% | 0.750 |" in text and "Story clustering" not in text
+
+
+def test_digest_faithfulness_judges_headlines_and_sentences():
+    from .evals.digest_faithfulness import pairs
+    st = {"1": {"source": "A", "claim": "c1", "quote": "q1"}, "2": {"source": "B", "claim": "c2", "quote": "q2"}}
+    d = {"stories": st, "top": [{"title": "T", "stories": [1, 2], "sentences": [{"text": "S", "cites": [2]}]}]}
+    p = pairs(d)
+    assert [s for s, _ in p] == ["T", "S"]
+    assert "c1" in p[0][1] and "c2" in p[0][1] and "c1" not in p[1][1]

@@ -21,6 +21,19 @@ uv run nlgpt status                       # row counts and spend by purpose
 uv run nlgpt label                        # top up the silver-labelled set to LABEL_SET_SIZE
 uv run nlgpt eval [name]                  # one eval, or all six; rewrites EVALS.md
 uv run nlgpt notion                       # publish the latest digest to Notion
+uv run nlgpt check                        # fail if eval_results/ are below config.GATE (free, runs in CI)
+uv run nlgpt demo --port 8766             # serve a copy of demo/archive.db; no inbox needed
+uv run nlgpt --db PATH <command>          # any command against another archive
+```
+
+Rebuild the demo after changing extraction or digest code (about $0.03):
+
+```bash
+rm demo/archive.db
+uv run nlgpt --db demo/archive.db load demo/emails.json
+uv run nlgpt --db demo/archive.db extract && uv run nlgpt --db demo/archive.db embed && uv run nlgpt --db demo/archive.db digest
+sqlite3 demo/archive.db "PRAGMA wal_checkpoint(TRUNCATE); VACUUM;"   # commit a self-contained file
+rm -f data/demo.db                                                   # the served copy is made on first run
 ```
 
 There is no linter configured. Tests live next to the code (`newsletter_gpt/test_*.py`, `newsletter_gpt/web/test_app.py`) and never touch the network: they use `fakes.FakeLLM`, whose embeddings are bag-of-words hashes so texts sharing words are similar.
@@ -46,7 +59,7 @@ ingest → emails → prefilter → extract → extractions → sync_stories →
 - **`llm.LLM`** is the only place that calls OpenAI. It writes every call to `llm_calls`, refuses models missing from `config.PRICES`, and raises `BudgetExceeded` once the ledger reaches `config.MAX_SPEND_USD`. Functions take an `llm` argument so tests can pass `FakeLLM`.
 - **Grounding** has two layers. Deterministic: `extract.quote_verified` requires the quote to appear in the email body (after normalising whitespace, typography, link URLs and Markdown markers), the digest uses only verified stories, and citations pointing outside the cluster are discarded along with any sentence left uncited. Model-based: `judge.support` rates a statement against evidence.
 - **The digest's editor step** (`digest._briefs`) asks a model to choose which single-source stories to show. It returns ids only and never writes text.
-- **`evals/`**: each module exposes `run(conn, llm)` and saves `eval_results/<name>.json`; `evals/report.py` renders all of them into `EVALS.md`, which the `/evals` page displays. Add an eval by adding the module, its name in `evals/__init__.py:NAMES`, and a renderer in `report.SECTIONS`.
+- **`evals/`**: each module exposes `run(conn, llm)` and saves `eval_results/<name>.json`; `evals/report.py` renders all of them into `EVALS.md`, which the `/evals` page displays, and `evals/gate.py` checks them against `config.GATE`. Add an eval by adding the module, its name in `evals/__init__.py:NAMES`, a renderer in `report.SECTIONS`, and a floor in `gate.failures`.
 - **`web/`**: FastAPI + Jinja, server-rendered, one small script (`static/cite.js`) for sentence-to-quote highlighting. `app.get_conn` and `app.get_llm` are module-level so tests can patch them.
 
 ## Things that will trip you up
@@ -59,6 +72,9 @@ ingest → emails → prefilter → extract → extractions → sync_stories →
 - **Stored quotes are display-cleaned** (`extract.display_quote`) at `sync_stories` time, while `quote_verified` is computed from the raw model output. Do not re-verify from the stored quote.
 - **The digest window ends at the newest email**, not today, so `nlgpt digest` on a stale archive rebuilds an old week.
 - **The Notion API version in use puts properties on the data source**, not the database. `notion.publish` resolves `databases.retrieve → data_sources[0]` and fills only the properties that exist with the expected type.
+- **The spend ledger is per database.** `MAX_SPEND_USD` caps each archive separately; `nlgpt --db demo/archive.db status` shows the demo's spend.
+- **CI cannot run the evals** (they need the private inbox). `nlgpt check` only validates the committed `eval_results/`. After a prompt or model change, run `nlgpt eval` locally and commit the new results with the change.
+- **`demo/` is fictional and public.** `demo/emails.json` must only ever contain invented publications, people and companies; never copy real mail into it.
 - **`data/` holds private email.** Never commit it, and do not paste email bodies into docs or tests. `eval_results/` and `EVALS.md` contain numbers only and are committed.
 
 ## Conventions

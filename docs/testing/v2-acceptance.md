@@ -44,10 +44,25 @@ missing and wrong credentials, budget exhausted, narrow viewport.
 | 19 | Spend cap blocks chat and embedding calls | real code path | cap set to $1 with $8.15 spent → `BudgetExceeded` for both; 0 calls logged | verified |
 | 20 | Unpriced model is refused | real code path | `gpt-9-unknown` → ValueError before any request | verified |
 | 21 | Missing credentials give a clear message | real-cli | "Set EMAIL_ADDRESS and EMAIL_PASSWORD…" | verified |
-| 22 | Wrong password fails loudly | real-cli | `AUTHENTICATIONFAILED` from Gmail (raw traceback, not a friendly message) | verified |
+| 22 | Wrong password fails with a readable message | real-cli | wrong app password → "Gmail refused the login (…AUTHENTICATIONFAILED…). Check EMAIL_ADDRESS, and that EMAIL_PASSWORD is an app password…"; no traceback | verified (fixed in round 2) |
 | 23 | Notion export creates a complete page | real API + read-back | page created; properties Title/Week/Newsletter Count/Genres set; 114 blocks sent, 114 read back (crosses the 100-block batch limit) | verified |
 | 24 | All evals run on real data | real-cli | six JSON files in `eval_results/`, rendered in `EVALS.md` | verified |
-| 25 | Unit suite | unit | 26 passed | verified |
+| 25 | Unit suite | unit | 26 passed (round 1); 37 passed (round 2) | verified |
+
+### Round 2: demo, quality gate, headline judging
+
+| # | Claim | Method | Artifact | Status |
+|---|---|---|---|---|
+| 26 | Quality gate passes on committed results | real-cli | `nlgpt check` → exit 0 | verified |
+| 27 | Quality gate fails when a floor is missed | real-cli | detection F1 floor raised to 0.95 → `FAIL` line, exit 1; floor restored | verified |
+| 28 | Demo builds from fictional mail with the real pipeline | real-cli + db | `--db demo/archive.db load/extract/embed/digest`: 13 emails, 11 extracted, 31 stories, 1 digest; demo spend $0.03 | verified |
+| 29 | Demo serves a copy and never writes the bundled file | real-cli + db | `nlgpt demo` created `data/demo.db`; an asked question was logged there, `demo/archive.db` unchanged | verified |
+| 30 | Demo digest renders with grounded citations | real-ui | 4 headline stories, 10 briefs, 0 dangling citations; hover lights 1 sentence and its 2 quotes | verified |
+| 31 | Demo ask returns a cited answer | real-ui | mortgage question → answer citing Ledger Lines with quote in the margin | verified |
+| 32 | Label page empty state | real-ui (curl of served page) | demo `/label` → "No emails are labelled yet…" (was "0 of 0") | verified (fixed in round 2) |
+| 33 | Headlines are judged for faithfulness | real-cli + unit | digest eval: 38 judged (8 headlines), 0 unsupported; caught "Raises Rates Again" before the headline rule | verified |
+| 34 | Brief filter drops stories related to headline clusters | unit + real-ui (demo) | `test_related_to_top`; demo briefs no longer repeat headline angles | verified on demo only |
+| 35 | Asking without an OpenAI key explains the fix | unit | `test_ask_without_key_explains` | verified (logic only) |
 
 ## Bugs found by testing, fixed and re-run
 
@@ -68,6 +83,10 @@ missing and wrong credentials, budget exhausted, narrow viewport.
 - Left in place on purpose: the Notion page from row 23 (it is the real digest) and digests 1–4 in the `digests` table (superseded builds; the UI shows the latest).
 
 ## Not tested
+
+- **GitHub Actions CI.** `.github/workflows/ci.yml` has not run; it needs a push. `uv sync --locked`, `pytest` and `nlgpt check` pass locally.
+- **Brief filter on the real inbox.** The real digest was not rebuilt after the change (it would spend money and overwrite the week the user reviewed).
+- **Missing-key message in a real browser**: unit-tested only; testing it means starting the server without the key.
 
 - **Scheduled runs.** `nlgpt run` was executed by hand; no cron entry was installed, so unattended scheduling is unproven.
 - **Human-verified labels.** No human has confirmed a label, so detection scores measure agreement with a stronger model plus seven corrections made during review, not accuracy against human truth.

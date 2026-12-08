@@ -2,12 +2,15 @@
 {% block title %}Review labels{% endblock %}
 {% block main %}
 <h1>Review labels</h1>
+{% if not total %}
+<p class="lede">No emails are labelled yet. Sample a set and have a model label it, then confirm or correct the labels here.</p>
+<pre>nlgpt label</pre>
+{% else %}
 <p class="lede">{{ human }} of {{ total }} labels are confirmed by you. The rest were assigned by a model, and the evals say so.
 Save a label to confirm or correct it.</p>
-{% if not total %}
-<pre>nlgpt label</pre>
-{% elif not rows %}
+{% if not rows %}
 <p class="notice">Every label is confirmed. Run <code>nlgpt eval</code> to refresh the results.</p>
+{% endif %}
 {% endif %}
 {% for r in rows %}
 <form class="labelcard" action="/label" method="post">

@@ -99,3 +99,59 @@ def test_non_newsletters_produce_no_stories():
 def test_html_in_plain_part_and_invisible_characters_are_cleaned():
     assert ingest.clean_plain("<!DOCTYPE html><html><body><p>Top funds</p></body></html>") == "Top funds"
     assert ingest.clean_plain("Hey\u200d\u200e\u200f \u200d there") == "Hey there"
+
+
+def test_rejected_login_gives_a_readable_error(monkeypatch):
+    import imaplib
+
+    import pytest
+
+    class Refusing:
+        def __init__(self, *a):
+            pass
+
+        def login(self, *a):
+            raise imaplib.IMAP4.error(b"[AUTHENTICATIONFAILED] Invalid credentials (Failure)")
+
+    monkeypatch.setattr(ingest.imaplib, "IMAP4_SSL", Refusing)
+    monkeypatch.setenv("EMAIL_ADDRESS", "a@b.c")
+    monkeypatch.setenv("EMAIL_PASSWORD", "x")
+    with pytest.raises(SystemExit, match="app password"):
+        ingest.fetch_new(db.connect(":memory:"), 1)
+
+
+def test_load_file_stores_emails_once(tmp_path):
+    import json
+    f = tmp_path / "emails.json"
+    f.write_text(json.dumps([{"message_id": "<1@x>", "sender": "A <a@x>", "subject": "s",
+                              "date": "2026-12-01T00:00:00+00:00", "body": "hi​  there"}]))
+    conn = db.connect(":memory:")
+    assert ingest.load_file(conn, f) == 1
+    assert ingest.load_file(conn, f) == 0
+    row = conn.execute("select body, list_unsubscribe from emails").fetchone()
+    assert tuple(row) == ("hi there", 0)
+
+
+def test_cli_db_flag_selects_database(tmp_path, monkeypatch):
+    from . import cli, config
+    monkeypatch.setattr(config, "DB_PATH", config.DB_PATH)
+    path = tmp_path / "other.db"
+    cli.main(["--db", str(path), "status"])
+    assert path.exists() and config.DB_PATH == path
+
+
+def test_demo_copies_bundled_database_once(tmp_path, monkeypatch):
+    from . import cli, config
+    bundled = tmp_path / "bundled.db"
+    db.connect(bundled).execute("insert into digests (week_start, week_end, body_json) values ('a','b','{}')").connection.commit()
+    monkeypatch.setattr(cli, "DEMO_SOURCE", bundled)
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(config, "DB_PATH", config.DB_PATH)
+    served = []
+    monkeypatch.setattr(cli, "cmd_serve", lambda conn, args: served.append(config.DB_PATH))
+    cli.main(["demo"])
+    copy = tmp_path / "data" / "demo.db"
+    assert served == [copy] and db.connect(copy).execute("select count(*) from digests").fetchone()[0] == 1
+    db.connect(copy).execute("delete from digests").connection.commit()
+    cli.main(["demo"])  # an existing copy is kept, not overwritten
+    assert db.connect(copy).execute("select count(*) from digests").fetchone()[0] == 0

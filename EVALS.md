@@ -42,15 +42,15 @@ A sample of extracted claims, each judged against the full source email. Judge: 
 
 ## Digest faithfulness
 
-Every sentence of the latest digest, judged against the stories it cites. Judge: `gpt-5.4`, n = 30.
+Every headline and sentence of the latest digest, judged against the stories it cites. Judge: `gpt-5.4`, n = 38.
 
 | Verdict | Count |
 |---|---|
-| supported | 27 |
-| partially_supported | 3 |
+| supported | 33 |
+| partially_supported | 5 |
 | unsupported | 0 |
 
-**Fully supported: 90.0%. Unsupported: 0.0%.** A partial verdict means at least one detail is not in the cited evidence; see judge validity for how much weight the judge can bear.
+**Fully supported: 86.8%. Unsupported: 0.0%.** A partial verdict means at least one detail is not in the cited evidence; see judge validity for how much weight the judge can bear.
 
 ## Judge validity
 

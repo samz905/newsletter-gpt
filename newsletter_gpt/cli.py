@@ -1,7 +1,11 @@
 """Command line entry point. Argument parsing only; logic lives in the modules."""
 import argparse
+import shutil
+from pathlib import Path
 
 from . import config, db
+
+DEMO_SOURCE = config.ROOT / "demo" / "archive.db"
 
 
 def _llm(conn):
@@ -12,6 +16,23 @@ def _llm(conn):
 def cmd_ingest(conn, args):
     from . import ingest
     print(f"ingested {ingest.run(conn, args.days)} new emails")
+
+
+def cmd_load(conn, args):
+    from . import ingest
+    print(f"loaded {ingest.load_file(conn, args.file)} new emails from {args.file}")
+
+
+def cmd_demo(conn, args):
+    """Serve a private copy of the bundled demo archive, so exploring it never edits the original."""
+    copy = config.DATA_DIR / "demo.db"
+    if not copy.exists():
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        src = db.connect(DEMO_SOURCE)
+        src.execute(f"VACUUM INTO '{copy}'")
+        src.close()
+    config.DB_PATH = copy
+    cmd_serve(None, args)
 
 
 def cmd_extract(conn, args):
@@ -79,6 +100,16 @@ def cmd_eval(conn, args):
     evals.run(conn, _llm(conn), args.name)
 
 
+def cmd_check(conn, args):
+    from .evals import gate
+    problems = gate.failures(gate.load())
+    for p in problems:
+        print(f"FAIL {p}")
+    if problems:
+        raise SystemExit(1)
+    print("All eval results meet the floors in config.GATE")
+
+
 def cmd_status(conn, args):
     q = lambda sql: conn.execute(sql).fetchone()[0]
     print(f"emails       {q('SELECT COUNT(*) FROM emails')}")
@@ -93,7 +124,14 @@ def cmd_status(conn, args):
 
 def build_parser():
     p = argparse.ArgumentParser(prog="nlgpt", description=__doc__)
+    p.add_argument("--db", type=Path, help="database file (default data/archive.db)")
     sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("load", help="store emails from a JSON file instead of IMAP")
+    s.add_argument("file", type=Path)
+    s.set_defaults(fn=cmd_load)
+    s = sub.add_parser("demo", help="serve the bundled demo archive (fictional newsletters, no credentials needed)")
+    s.add_argument("--port", type=int, default=8000)
+    s.set_defaults(fn=cmd_demo)
     s = sub.add_parser("ingest", help="fetch new mail over IMAP")
     s.add_argument("--days", type=int, default=config.INGEST_DAYS)
     s.set_defaults(fn=cmd_ingest)
@@ -121,6 +159,7 @@ def build_parser():
     s = sub.add_parser("eval", help="run evals and rewrite EVALS.md")
     s.add_argument("name", nargs="?", default="all")
     s.set_defaults(fn=cmd_eval)
+    sub.add_parser("check", help="fail if saved eval results are below config.GATE").set_defaults(fn=cmd_check)
     sub.add_parser("status", help="row counts and spend").set_defaults(fn=cmd_status)
     return p, sub
 
@@ -128,7 +167,9 @@ def build_parser():
 def main(argv=None):
     parser, _ = build_parser()
     args = parser.parse_args(argv)
-    conn = db.connect()
+    if args.db:
+        config.DB_PATH = args.db
+    conn = None if args.fn is cmd_demo else db.connect()
     args.fn(conn, args)
 
 

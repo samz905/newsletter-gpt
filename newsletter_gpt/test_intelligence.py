@@ -109,3 +109,11 @@ def test_notion_blocks_and_properties():
     assert set(props) == {"Title", "Week"}
     assert props["Week"]["date"] == {"start": d["week_start"], "end": d["week_end"]}
     assert len(notion._text("x" * 5000)["text"]["content"]) == 2000
+
+
+def test_related_to_top_drops_angles_on_covered_stories():
+    covered = [_vec("openai gpt model release")]
+    vectors = np.array([_vec("openai gpt model release tools"), _vec("sourdough bread proofing")])
+    rows = [{"id": 1}, {"id": 2}]
+    assert digest.related_to_top(rows, vectors, covered, 0.5) == {1}
+    assert digest.related_to_top(rows, vectors, [], 0.5) == set()

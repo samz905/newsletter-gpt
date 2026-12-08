@@ -55,6 +55,7 @@ CLUSTER_MIN_PRECISION = 0.90  # a wrong merge makes the digest conflate two even
 DIGEST_DAYS = 7
 DIGEST_TOP_CLUSTERS = 8
 DIGEST_BRIEFS_PER_GENRE = 4
+BRIEF_RELATED_THRESHOLD = 0.55  # briefs this close to a headline story are left out as repeats
 DIGEST_BRIEF_CANDIDATES = 30  # per genre, shown to the editor model
 
 # Retrieval
@@ -64,3 +65,13 @@ RRF_K = 60
 # Evals
 LABEL_SET_SIZE = 400
 LABEL_REJECT_SHARE = 0.25  # share of the label set drawn from prefilter rejects
+
+# Quality gate (`nlgpt check`): the committed eval results must meet these floors.
+GATE = {
+    "detection_f1": 0.85,
+    "quote_verbatim_rate": 0.90,
+    "max_extraction_unsupported": 0.05,
+    "max_digest_unsupported": 0.05,
+    "judge_catch_rate": 0.70,
+    "retrieval_hit_at_k": 0.95,
+}

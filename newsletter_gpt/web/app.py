@@ -85,6 +85,9 @@ def ask_page(request: Request, q: str = ""):
         try:
             answer = qa.answer(conn, get_llm(conn), q)
         except Exception as e:
+            if "OPENAI_API_KEY" in str(e) or "api_key" in str(e):
+                error = "Asking needs an OpenAI key. Add OPENAI_API_KEY to .env and restart the server."
+                return templates.TemplateResponse(request, "ask.html", {"q": q, "a": None, "error": error, "page": "ask"})
             error = f"The question could not be answered: {type(e).__name__}: {e}"
     return templates.TemplateResponse(request, "ask.html", {"q": q, "a": answer, "error": error, "page": "ask"})
 

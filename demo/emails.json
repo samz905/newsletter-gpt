@@ -1,0 +1,106 @@
+[
+ {
+  "message_id": "<compile-1201@demo.example>",
+  "sender": "The Compile <hello@compile.example.com>",
+  "subject": "Kestrel 2 is out, and it is small",
+  "date": "2026-12-01T13:05:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "Good morning. Three things today.\n\n1. Halvard Labs released Kestrel 2, an open-weights coding model with 34 billion parameters. Halvard says it scores 71.4% on its internal repair benchmark, up from 58% for the first Kestrel, and runs on a single 48 GB GPU. The weights are under an Apache 2.0 licence.\n\n2. Tessellate, the code-review startup, raised a $42 million Series B led by Northfold Ventures. The company says 1,900 teams now use its reviewer, which comments on pull requests before a human does.\n\n3. A long read worth your time: Priya Annamalai argues that most teams measure their AI tools on the wrong thing. \"We count suggestions accepted, when we should count bugs that never shipped,\" she writes.\n\nSee you Thursday.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<signal-1202@demo.example>",
+  "sender": "Signal & Noise <editor@signalnoise.example.org>",
+  "subject": "Halvard goes open, Brightline goes quiet",
+  "date": "2026-12-02T07:30:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "THE BIG ONE\nHalvard Labs has published Kestrel 2 with open weights. It is a 34-billion-parameter model aimed at writing and fixing code, and the company claims a 71.4% score on its own repair benchmark. Independent numbers are not out yet, and Halvard has not said what data it trained on.\n\nALSO\nBrightline Robotics paused deliveries of its warehouse arm after a customer reported two gripper failures in one week. Brightline said the pause would last \"until we understand the root cause\" and did not give a date.\n\nThe city of Port Aldane will let residents vote on whether to ban facial recognition in public buildings. The vote is set for March 14.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<bytesized-1203@demo.example>",
+  "sender": "Byte-Sized <team@bytesized.example.net>",
+  "subject": "Kestrel 2, explained in five minutes",
+  "date": "2026-12-03T16:45:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "Hey friends,\n\nEveryone is talking about Kestrel 2, so here is the short version. Halvard Labs released it on Monday as open weights. It fits on one 48 GB GPU, which means a small team can run it without a cloud contract. Early testers on our forum say it is strong at fixing failing tests but weaker at writing new features from scratch.\n\nQuick hits:\n- Tessellate raised $42 million to grow its AI code reviewer.\n- The Rust Foundation published its annual survey: 38% of respondents now use Rust at work, up from 31% last year.\n\nUntil next week,\nMo\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<modelnotes-1204@demo.example>",
+  "sender": "Model Notes <notes@modelnotes.example.com>",
+  "subject": "What Kestrel 2 does not tell you",
+  "date": "2026-12-04T09:00:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "Halvard Labs released Kestrel 2 this week, a 34B open-weights coding model, and the headline number is 71.4% on Halvard's own repair benchmark. I would wait before celebrating. The benchmark is not public, so nobody outside Halvard can check how the tasks were chosen.\n\nWhat I can say: the model card lists a 128,000-token context window and a training cut-off of August 2026. Those are concrete and testable.\n\nElsewhere, the Open Eval Collective released version 3 of its leaderboard, which now hides test questions from model makers until after results are posted.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<basispoint-1201@demo.example>",
+  "sender": "The Basis Point <desk@basispoint.example.com>",
+  "subject": "Meridia hikes, markets shrug",
+  "date": "2026-12-01T18:20:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "The Central Bank of Meridia raised its policy rate by a quarter point to 4.25% on Monday, its first increase in eighteen months. Governor Elena Vasquez said inflation of 3.9% was \"too high for too long\".\n\nBond markets barely moved. The ten-year yield ended the day at 4.02%, almost unchanged, which suggests traders had already priced the hike in.\n\nIn company news, Carrow Freight said fourth-quarter revenue would fall about 6% because of weaker shipping volumes in the north.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<ledgerlines-1202@demo.example>",
+  "sender": "Ledger Lines <hello@ledgerlines.example.org>",
+  "subject": "Rates up in Meridia: what it means for your mortgage",
+  "date": "2026-12-02T08:10:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "The Central Bank of Meridia lifted its main rate to 4.25%. If you have a variable-rate mortgage, expect your payment to rise within one or two billing cycles. On a 300,000 loan, a quarter-point increase adds roughly 45 a month.\n\nFixed-rate borrowers are not affected until they refinance.\n\nOne more thing: savings accounts at the three largest Meridian banks still pay under 2%, so it may be worth shopping around.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<pocketecon-1203@demo.example>",
+  "sender": "Pocket Economist <letters@pocketecon.example.net>",
+  "subject": "Why Meridia moved now",
+  "date": "2026-12-03T12:00:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "Why did Meridia's central bank raise rates now? Governor Elena Vasquez pointed to inflation stuck at 3.9%, well above the 2% target, and to wages rising 5.2% a year. The decision to go to 4.25% was not unanimous: two of the seven board members voted to hold.\n\nSeparately, a new study from the Halden Institute finds that four-day work weeks cut sick days by 22% at the 40 firms it followed, with no fall in output.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<labnotes-1202@demo.example>",
+  "sender": "Lab Notes Weekly <lab@labnotes.example.com>",
+  "subject": "A sleep drug that keeps its promise, mostly",
+  "date": "2026-12-02T10:00:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "Lumen Therapeutics reported results from its phase 3 trial of somnaril, a drug for chronic insomnia. Patients fell asleep 19 minutes faster on average than those on placebo, across 1,240 participants. The most common side effect was next-day drowsiness, reported by 11% of patients.\n\nAlso this week: researchers at the University of Kell grew working tear glands from stem cells in mice, a step toward treating severe dry eye.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<thedose-1204@demo.example>",
+  "sender": "The Dose <hi@thedose.example.org>",
+  "subject": "Somnaril results, read carefully",
+  "date": "2026-12-04T07:00:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "Lumen Therapeutics says its insomnia drug somnaril worked in a phase 3 trial: people fell asleep 19 minutes sooner than on placebo. That is a real effect, but next-day drowsiness hit 11% of patients, so it may not suit people who drive early.\n\nThe company plans to file for approval in the second quarter of 2027.\n\nQuick hit: a review of 31 studies found no link between moderate coffee drinking and heart rhythm problems.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<craft-1205@demo.example>",
+  "sender": "The Slow Craft <letters@slowcraft.example.com>",
+  "subject": "On finishing things",
+  "date": "2026-12-05T09:30:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "This week I want to talk about finishing. Most of my unfinished projects did not fail; I simply stopped choosing them. The writer Ines Aldana calls this \"the quiet abandonment,\" and her fix is simple: decide in advance what done looks like, and write it on the first page.\n\nReader question of the week: how long should a first draft take? My answer is as long as it takes to reach the end, and not a day longer polishing the middle.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<promo-1203@demo.example>",
+  "sender": "Gearhouse <deals@gearhouse.example.com>",
+  "subject": "48 hours only: 30% off everything",
+  "date": "2026-12-03T15:00:00+00:00",
+  "list_unsubscribe": 1,
+  "body": "Our biggest sale of the year starts now. Take 30% off every jacket, boot and backpack with code WINTER30. Ends Friday at midnight. Free shipping on orders over 75.\n\nYou are receiving this because you subscribed. Unsubscribe or manage preferences: https://example.com/prefs"
+ },
+ {
+  "message_id": "<receipt-1204@demo.example>",
+  "sender": "Northline Rail <tickets@northline.example.net>",
+  "subject": "Your booking confirmation NR-48213",
+  "date": "2026-12-04T19:12:00+00:00",
+  "list_unsubscribe": 0,
+  "body": "Thanks for booking with Northline Rail. Booking reference NR-48213. Port Aldane to Kell, 12 December, departing 08:14, coach C seat 42. Total paid 38.50. This is an automated message; replies are not monitored."
+ },
+ {
+  "message_id": "<notif-1205@demo.example>",
+  "sender": "Taskboard <notify@taskboard.example.com>",
+  "subject": "3 tasks are due tomorrow",
+  "date": "2026-12-05T06:00:00+00:00",
+  "list_unsubscribe": 0,
+  "body": "You have 3 tasks due tomorrow in the project Home Renovation: order tiles, call the plumber, confirm delivery window. Open Taskboard to see details. Turn off these reminders in notification settings."
+ }
+]
