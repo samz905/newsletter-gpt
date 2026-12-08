@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "newsletter-gpt",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "nlgpt",
+        "serve",
+        "--port",
+        "8765"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "newsletter-gpt-demo",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "nlgpt",
+        "demo",
+        "--port",
+        "8766"
+      ],
+      "port": 8766
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}This week in your newsletters{% endblock %}
+{% block main %}
+{% if not d %}
+<h1>No digest yet</h1>
+<p class="lede">Build one from the terminal, then reload this page.</p>
+<pre>nlgpt run --days 14
+nlgpt digest</pre>
+{% else %}
+<h1>{{ d|week }}</h1>
+<p class="lede">{{ d.stats.stories }} stories from {{ d.stats.newsletters }} newsletters by {{ d.stats.sources }} senders.
+Every sentence below rests on the quotes beside it. Point at a sentence to see which.</p>
+
+{% if d.top %}
+<h2>Covered by more than one newsletter</h2>
+{% for t in d.top %}
+<article class="story">
+  <h3>{{ t.title }}</h3>
+  <p class="who">{{ t.sources|join(", ") }}</p>
+  {% with sentences = t.sentences, stories = d.stories, key = "t" ~ loop.index %}{% include "_cited.html" %}{% endwith %}
+</article>
+{% endfor %}
+{% else %}
+<p>No story was covered by more than one newsletter this week.</p>
+{% endif %}
+
+{% for genre, ids in d.briefs.items() %}
+<h2>{{ genre }}</h2>
+{% for i in ids %}{% set st = d.stories[i|string] %}
+<article class="brief cited">
+  <p class="passage"><strong>{{ st.headline }}.</strong> {{ st.claim }}</p>
+  <ol class="evidence"><li><q>{{ st.quote }}</q><cite>{{ st.source }}, {{ st.date[:10] }}<br><span class="subject">{{ st.subject }}</span></cite></li></ol>
+</article>
+{% endfor %}
+{% endfor %}
+{% endif %}
+{% endblock %}

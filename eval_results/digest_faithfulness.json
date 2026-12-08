@@ -1,0 +1,45 @@
+{
+  "digest_id": 5,
+  "week": [
+    "2026-12-01",
+    "2026-12-08"
+  ],
+  "dropped_uncited_sentences": 0,
+  "headlines_judged": 8,
+  "headlines_unsupported": 0,
+  "flagged": [
+    {
+      "statement": "OpenAI and Anthropic both published essays urging the AI industry to slow development and keep people in control as superintelligence and self-improving systems draw nearer.",
+      "verdict": "partially_supported",
+      "reason": "The evidence says both OpenAI and Anthropic published essays calling for slower AI development/constraints, and OpenAI specifically said people should remain in control of the future as superintelligence approaches, but it does not clearly show Anthropic also framed its essay around keeping people in control."
+    },
+    {
+      "statement": "Jensen Huang first returned as Nvidia\u2019s CEO, president, and board director after the board unanimously reinstated him 11 days after he had resigned, with the White House saying President Trump played a direct role in the reversal.",
+      "verdict": "partially_supported",
+      "reason": "The evidence explicitly states that Nvidia\u2019s board unanimously reinstated Jensen Huang as CEO, president, and board director on November 23, 11 days after he resigned, and that the White House said President Trump played a direct role in the reversal; the only extra word in the statement, 'first,' is unsupported but does not change the gist."
+    },
+    {
+      "statement": "Later, several newsletters said Huang spent a busy week in Washington testifying before Congress or the Senate, where he said he did not believe Alice Huang was a spy and discussed multiple affairs.",
+      "verdict": "partially_supported",
+      "reason": "The evidence supports that multiple newsletters described Huang testifying before Congress or the Senate in Washington and saying he did not believe Alice Huang was a spy, but only one item explicitly says he admitted to multiple affairs while others mention only a past affair or do not mention affairs at all."
+    },
+    {
+      "statement": "The sources differ mainly on the details they emphasize: some say CellGemma predicts responses to drugs and gene edits, while others add immune signals as well. Several also highlight that Google says the model held up in a laboratory proof-of-concept test and that scientists can use it privately and affordably on a single GPU.",
+      "verdict": "partially_supported",
+      "reason": "The evidence supports the differing emphasis on predicting responses to drugs, gene edits, and in some sources immune signals, as well as mentions of a laboratory proof-of-concept test and private, affordable use on a single workstation GPU; however, it says 'single workstation GPU' or 'single GPU,' not exactly 'single GPU' in every cited source."
+    },
+    {
+      "statement": "A separate profile says the fund is also a heavy AI user, with one team member spending two million dollars on inference in a single month.",
+      "verdict": "partially_supported",
+      "reason": "The evidence says a New Yorker profile of Leopold Aschenbrenner is noted by The Diff and quotes that employees at Situational Awareness are heavy AI users, with one person spending two million dollars on inference in a month; calling it a 'separate profile' and 'the fund' is not directly established."
+    }
+  ],
+  "n": 38,
+  "judge": "gpt-5.4",
+  "verdicts": {
+    "supported": 33,
+    "partially_supported": 5,
+    "unsupported": 0
+  },
+  "unsupported_rate": 0.0
+}

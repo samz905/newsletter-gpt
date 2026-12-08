@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Evals{% endblock %}
+{% block main %}
+{% if body %}<div class="report">{{ body|safe }}</div>
+{% else %}
+<h1>No eval results yet</h1>
+<p class="lede">Label some emails, then run the evals.</p>
+<pre>nlgpt label
+nlgpt eval</pre>
+{% endif %}
+{% endblock %}

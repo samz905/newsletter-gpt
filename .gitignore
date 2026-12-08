@@ -4,9 +4,7 @@
 .DS_Store
 .cursor/
 __pycache__/
-processors/__pycache__/
-email_processing/__pycache__/
-tests/__pycache__/__pycache__/
-processors/__pycache__/
-email_processing/__pycache__/
-tests/__pycache__/
+.pytest_cache/
+data/
+demo/*.db-wal
+demo/*.db-shm

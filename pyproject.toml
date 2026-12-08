@@ -1,0 +1,30 @@
+[project]
+name = "newsletter-gpt"
+version = "2.0.0"
+description = "Cross-source newsletter intelligence: grounded weekly digests and cited Q&A over your inbox, with evals."
+requires-python = ">=3.11"
+dependencies = [
+    "openai>=1.93",
+    "pydantic>=2.11",
+    "python-dotenv>=1.1",
+    "beautifulsoup4>=4.13",
+    "numpy>=2.0",
+    "fastapi>=0.115",
+    "uvicorn>=0.35",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.20",
+    "notion-client>=2.4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.28"]
+
+[project.scripts]
+nlgpt = "newsletter_gpt.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["newsletter_gpt"]
