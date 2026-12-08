@@ -77,3 +77,18 @@ def test_ask_without_openai_key_says_how_to_fix(client, monkeypatch):
     monkeypatch.setattr(web, "get_llm", no_key)
     page = c.get("/ask", params={"q": "anything"}).text
     assert "Add OPENAI_API_KEY to .env" in page and "OpenAIError" not in page
+
+
+def test_label_page_mixes_kinds(client, monkeypatch):
+    from .. import ingest
+    c, conn, _ = client
+    kinds = ["newsletter"] * 4 + ["promotion", "personal"]
+    ingest.store(conn, [{"message_id": f"<m{i}@x>", "sender": "s@x", "subject": f"Subject {k} {i}",
+                         "date": f"2026-01-0{i + 1}", "list_unsubscribe": 0, "body": "b"}
+                        for i, k in enumerate(kinds)])
+    for i, k in enumerate(kinds):
+        labels.set_label(conn, f"<m{i}@x>", k, None, source="model:gold")
+    monkeypatch.setattr(config, "LABEL_PAGE_SIZE", 3)
+    page = c.get("/label").text
+    assert "Subject promotion 4" in page and "Subject personal 5" in page
+    assert page.count('class="labelcard"') == 3

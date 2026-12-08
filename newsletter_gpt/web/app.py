@@ -101,10 +101,16 @@ def evals_page(request: Request):
 @app.get("/label")
 def label_page(request: Request):
     conn = get_conn()
+    # Round-robin over (kind, genre) so a page is varied; within each group, emails where the
+    # production model disagrees with the label come first, since those are the ones worth checking.
     rows = conn.execute(
-        "SELECT l.*, e.sender, e.subject, e.date, substr(e.body, 1, 3000) AS snippet FROM labels l"
-        " JOIN emails e USING (message_id) WHERE l.source != 'human'"
-        " ORDER BY (l.kind = 'newsletter') DESC, e.date DESC LIMIT 25").fetchall()
+        "SELECT * FROM (SELECT l.*, e.sender, e.subject, e.date, substr(e.body, 1, 3000) AS snippet,"
+        " ROW_NUMBER() OVER (PARTITION BY l.kind, l.genre"
+        "   ORDER BY coalesce(x.kind != l.kind, 0) DESC, e.date DESC) AS turn"
+        " FROM labels l JOIN emails e USING (message_id)"
+        " LEFT JOIN extractions x ON x.message_id = l.message_id AND x.model = ? AND x.prompt_version = ?"
+        " WHERE l.source != 'human') ORDER BY turn, kind, genre LIMIT ?",
+        (config.EXTRACT_MODEL, config.PROMPT_VERSION, config.LABEL_PAGE_SIZE)).fetchall()
     prov = labels.provenance(conn)
     return templates.TemplateResponse(request, "label.html", {
         "rows": rows, "human": prov.get("human", 0), "total": sum(prov.values()),

@@ -64,6 +64,7 @@ RRF_K = 60
 
 # Evals
 LABEL_SET_SIZE = 400
+LABEL_PAGE_SIZE = 50  # unconfirmed labels shown per review page
 LABEL_REJECT_SHARE = 0.25  # share of the label set drawn from prefilter rejects
 
 # Quality gate (`nlgpt check`): the committed eval results must meet these floors.
